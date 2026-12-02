@@ -1,4 +1,5 @@
-// The numbers behind silver, packs and invites. Change them here.
+// The numbers behind gold, silver, packs and invites. Change them here.
+// Gold and silver share one wallet, stored in silver: 100 silver = 1 gold, as in the game.
 
 export const DAILY_SILVER = 100;
 export const PACK_COST = 20;
@@ -7,6 +8,32 @@ export const REFERRAL_REWARD = 100;
 export const PACK_MIN_LEVEL = 10;
 // Most characters a login imports from one account, to keep logins quick.
 export const MAX_ACCOUNT_CHARACTERS = 30;
+// Packs on the table at once on the pack page.
+export const PACKS_PER_ROW = 5;
+
+export const SILVER_PER_GOLD = 100;
+
+// Splits a balance kept in silver into gold and silver, for display.
+export const splitCoins = (silver: number) => ({
+  gold: Math.floor(Math.max(silver, 0) / SILVER_PER_GOLD),
+  silver: Math.max(silver, 0) % SILVER_PER_GOLD,
+});
+
+// "1 gold 20 silver", "20 silver", "1 gold".
+export function formatCoins(silver: number) {
+  const c = splitCoins(silver);
+  const parts = [c.gold && `${c.gold.toLocaleString("en-US")} gold`, (c.silver || !c.gold) && `${c.silver} silver`];
+  return parts.filter(Boolean).join(" ");
+}
+
+// Accounts that can open the admin page (grant coins, reset their own cards).
+// BattleTags, any letter case, here or comma-separated in the ADMIN_BATTLETAGS setting on Vercel.
+export const ADMIN_BATTLETAGS: string[] = [];
+
+export function isAdmin(battletag: string, env = process.env.ADMIN_BATTLETAGS) {
+  const tags = [...ADMIN_BATTLETAGS, ...(env ?? "").split(",")].map((t) => t.trim().toLowerCase()).filter(Boolean);
+  return tags.includes(battletag.trim().toLowerCase());
+}
 
 // Days are UTC days, so the daily claim resets at the same moment for everyone.
 export const utcDay = (d = new Date()) => new Date(d.toISOString().slice(0, 10));

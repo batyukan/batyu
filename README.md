@@ -15,7 +15,9 @@ Done so far: the character data pipeline (step 1), the card design (step 2), and
 - Login (step 3): `src/lib/auth/`. Battle.net is the only login (OAuth, scopes `openid wow.profile`). Players pick their region on the home page. Sessions are a signed cookie that lasts 30 days.
 - Silver, packs and invites (step 3): numbers in `src/lib/game/rules.ts`, logic in `src/lib/game/economy.ts`. 100 silver can be claimed once per UTC day and builds up; a pack costs 20 silver and gives one random tracked character (level 10+); duplicates stack. Each new player who joins through an invite link (`/?ref=CODE`) gives the inviter 100 silver. Claims and packs are single atomic database updates, so double clicks can't claim twice or overspend.
 - Starter cards (step 3): on each login we read the WoW Forever characters on the player's Battle.net account, add any we don't track yet, and give one card of each character the first time we see the player owns it.
-- Pages: `/` (login page, or packs, daily silver and invite link), `/collection` (sortable, with copy counts), `/cards` (design preview).
+- Gold and silver: one wallet stored in silver, shown as gold and silver like the game (100 silver = 1 gold). The header shows the balance, the daily claim button and, once claimed, a countdown to the next claim, plus an "Invite friends" panel with the invite link.
+- Admin page (`/admin`): add or remove gold and silver, reset the daily claim, and reset your collection back to your starter cards. Only for BattleTags listed in `ADMIN_BATTLETAGS` (in `src/lib/game/rules.ts`, or comma-separated in the Vercel setting of the same name), and it only changes the admin's own account.
+- Pages: `/` (login page, or the pack table: 5 packs side by side, opened one by one or all at once), `/collection` (sortable, in a scrollable box with 6 cards per row on desktop), `/admin`, `/cards` (design preview).
 - `src/jobs/refresh.ts`: daily refresh of every tracked character (level 10+), then updates the top values scores scale against.
 
 ## Setup

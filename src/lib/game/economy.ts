@@ -137,3 +137,32 @@ export async function openPack(db: PrismaClient, userId: number) {
     return { character, copies: card.count, silver };
   });
 }
+
+// Admin tools, for testing. Adds (or with a negative amount, takes away) silver; never below 0.
+export async function adjustCoins(db: PrismaClient, userId: number, silver: number) {
+  if (!Number.isSafeInteger(silver)) throw new GameError("That amount isn't a whole number.");
+  return db.$transaction(async (tx) => {
+    const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { silver: true } });
+    const next = Math.max(0, user.silver + silver);
+    await tx.user.update({ where: { id: userId }, data: { silver: next } });
+    return next;
+  });
+}
+
+// Admin tools: empties the player's collection and pack history, then gives back one starter
+// card of each character they own, as on a first login.
+export async function resetCollection(db: PrismaClient, userId: number) {
+  return db.$transaction(async (tx) => {
+    await tx.collectedCard.deleteMany({ where: { userId } });
+    await tx.packOpening.deleteMany({ where: { userId } });
+    await tx.user.update({ where: { id: userId }, data: { packsOpened: 0 } });
+    const own = await tx.character.findMany({ where: { ownerId: userId }, select: { id: true } });
+    if (own.length) await tx.collectedCard.createMany({ data: own.map((c) => ({ userId, characterId: c.id })) });
+    return own.length;
+  });
+}
+
+// Admin tools: lets the daily claim be used again today.
+export async function resetDailyClaim(db: PrismaClient, userId: number) {
+  await db.user.update({ where: { id: userId }, data: { lastClaimDay: null } });
+}
