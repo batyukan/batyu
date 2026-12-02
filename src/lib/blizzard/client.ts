@@ -168,15 +168,23 @@ export async function itemLevel(region: Region, item: EquippedItem, f?: typeof f
   return req ? req + 5 : null;
 }
 
+const COSMETIC_SLOTS = new Set(["SHIRT", "TABARD", "AMMO"]);
+
 // Equipment with each item's level filled in.
 export async function getEquipmentWithLevels(region: Region, slug: string, f?: typeof fetch) {
   const equipment = await getEquipment(region, slug, f);
-  const items = await Promise.all(
-    (equipment.equipped_items ?? []).map(async (i) => {
-      const level = await itemLevel(region, i, f);
-      return level == null ? i : { ...i, level: { value: level } };
-    }),
-  );
+  const raw = equipment.equipped_items ?? [];
+  const levels = await Promise.all(raw.map((i) => itemLevel(region, i, f)));
+  // An item with no data and no required level (some WoW Forever items, PvP insignias)
+  // gets the average of the character's other gear rather than counting as 0.
+  const known = raw
+    .map((i, n) => (COSMETIC_SLOTS.has(i.slot.type) ? null : levels[n]))
+    .filter((l): l is number => l != null);
+  const fallback = known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length) : null;
+  const items = raw.map((i, n) => {
+    const level = levels[n] ?? (COSMETIC_SLOTS.has(i.slot.type) ? null : fallback);
+    return level == null ? i : { ...i, level: { value: level } };
+  });
   return { ...equipment, equipped_items: items };
 }
 
