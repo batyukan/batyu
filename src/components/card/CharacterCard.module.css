@@ -8,17 +8,40 @@
   --trim: #e6c574;
   --trim-dark: #8c6a22;
   --plate: #0a1a3d;
+  --cut: 1.15em;
   position: relative;
   width: 17.5em;
   height: 24.5em;
-  padding: 0.42em;
-  border-radius: 0.95em;
-  background: linear-gradient(150deg, var(--trim) 0%, var(--trim-dark) 38%, var(--trim) 62%, var(--trim-dark) 100%);
-  box-shadow: 0 0.15em 0 rgba(255, 255, 255, 0.25) inset, 0 0.8em 1.6em rgba(0, 0, 0, 0.45);
   color: #f6efe2;
   font-family: "Inter", system-ui, sans-serif;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  filter: drop-shadow(0 0.7em 0.9em rgba(0, 0, 0, 0.5));
+  transition: transform 0.25s ease, filter 0.25s ease;
   flex: none;
+}
+
+/* Chamfered corners: an octagon of the given corner cut. */
+.frame,
+.inner,
+.avatar,
+.level,
+.tag {
+  clip-path: polygon(
+    var(--c) 0,
+    calc(100% - var(--c)) 0,
+    100% var(--c),
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    var(--c) 100%,
+    0 calc(100% - var(--c)),
+    0 var(--c)
+  );
+}
+
+.frame {
+  --c: var(--cut);
+  height: 100%;
+  padding: 0.42em;
+  background: linear-gradient(150deg, var(--trim) 0%, var(--trim-dark) 38%, var(--trim) 62%, var(--trim-dark) 100%);
 }
 
 .card[data-faction="HORDE"] {
@@ -32,18 +55,17 @@
 
 .card:hover {
   transform: translateY(-0.3em) rotate(-0.6deg);
-  box-shadow: 0 0.15em 0 rgba(255, 255, 255, 0.25) inset, 0 1.2em 2.2em rgba(0, 0, 0, 0.55);
+  filter: drop-shadow(0 1.1em 1.3em rgba(0, 0, 0, 0.6));
 }
 
 .inner {
   position: relative;
   height: 100%;
   display: grid;
+  --c: calc(var(--cut) - 0.17em);
   grid-template-rows: minmax(0, 1fr) auto auto;
-  border-radius: 0.6em;
   overflow: hidden;
   background: var(--deep);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
 }
 
 /* Sheen that sweeps across on hover. */
@@ -93,17 +115,16 @@
 
 /* Fallback when only the small avatar is available. */
 .avatar {
+  --c: 1.8em;
   position: absolute;
   left: 50%;
   top: 46%;
   width: 7.2em;
   height: 7.2em;
   transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 0.22em solid var(--trim);
-  box-shadow: 0 0 0 0.12em var(--trim-dark), 0 0.5em 1em rgba(0, 0, 0, 0.5);
+  padding: 0.22em;
+  background: var(--trim);
   object-fit: cover;
-  background: var(--deep);
 }
 
 /* Last fallback: the character's initials on the crest. */
@@ -126,12 +147,13 @@
   left: 0.55em;
   display: grid;
   place-items: center;
+  --c: 0.75em;
   width: 2.7em;
   height: 2.7em;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--mid), var(--plate) 75%);
-  border: 0.16em solid var(--trim);
-  box-shadow: 0 0.2em 0.5em rgba(0, 0, 0, 0.5);
+  background:
+    radial-gradient(circle at 35% 30%, var(--mid), var(--plate) 75%) padding-box,
+    var(--trim) border-box;
+  border: 0.16em solid transparent;
   line-height: 1;
   text-align: center;
 }
@@ -159,10 +181,9 @@
 }
 
 .tag {
-  padding: 0.25em 0.55em;
-  border-radius: 1em;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid color-mix(in srgb, var(--trim) 60%, transparent);
+  --c: 0.4em;
+  padding: 0.25em 0.65em;
+  background: rgba(0, 0, 0, 0.6);
   font-size: 0.68em;
   font-weight: 700;
   line-height: 1.2;

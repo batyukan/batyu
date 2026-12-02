@@ -29,6 +29,7 @@ export function CharacterCard({ card, size = 16 }: Props) {
 
   return (
     <article className={styles.card} data-faction={card.faction} style={{ fontSize: size }} aria-label={`${fullName} card`}>
+      <div className={styles.frame}>
       <div className={styles.inner}>
         <div className={styles.art}>
           <Crest faction={card.faction} className={styles.crest} />
@@ -83,6 +84,7 @@ export function CharacterCard({ card, size = 16 }: Props) {
             </div>
           ))}
         </dl>
+      </div>
       </div>
     </article>
   );
