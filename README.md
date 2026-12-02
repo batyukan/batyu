@@ -2,7 +2,7 @@
 
 A website where players collect WoW Forever characters as cards, open daily packs, trade on a market and field 5-card teams.
 
-This is step 1 of the plan: the character data pipeline.
+Done so far: the character data pipeline (step 1), the card design (step 2), and Battle.net login, silver, packs and the collection (step 3).
 
 ## What's here
 
@@ -12,20 +12,25 @@ This is step 1 of the plan: the character data pipeline.
 - `src/lib/scoring/gearScore.ts`: gear score from equipped items, based on the GearScore addon formula, since the API doesn't provide one.
 - `src/lib/characters.ts`: fetch and store one character. Skips gear and PvP calls when the character hasn't logged in since the last fetch, and refreshes portraits weekly.
 - `src/components/card/`: the character card (step 2). One design for every card, coloured by faction, showing portrait, name (in class colour), race, class, guild, level, region, ruleset, gear score and honorable kills, with the faction emblem in the top corner and faded behind the character (cut out of Blizzard's icons, in `public/emblems/`). Portraits hotlink Blizzard's full-body render (`-main-raw.png`, derived from the stored avatar URL), falling back to the avatar, then to initials. Preview it at `/cards` with real sample characters.
+- Login (step 3): `src/lib/auth/`. Battle.net is the only login (OAuth, scopes `openid wow.profile`). Players pick their region on the home page. Sessions are a signed cookie that lasts 30 days.
+- Silver, packs and invites (step 3): numbers in `src/lib/game/rules.ts`, logic in `src/lib/game/economy.ts`. 100 silver can be claimed once per UTC day and builds up; a pack costs 20 silver and gives one random tracked character (level 10+); duplicates stack. Each new player who joins through an invite link (`/?ref=CODE`) gives the inviter 100 silver. Claims and packs are single atomic database updates, so double clicks can't claim twice or overspend.
+- Starter cards (step 3): on each login we read the WoW Forever characters on the player's Battle.net account, add any we don't track yet, and give one card of each character the first time we see the player owns it.
+- Pages: `/` (login page, or packs, daily silver and invite link), `/collection` (sortable, with copy counts), `/cards` (design preview).
 - `src/jobs/refresh.ts`: daily refresh of every tracked character (level 10+), then updates the top values scores scale against.
 
 ## Setup
 
-1. Copy `.env.example` to `.env` and fill in your Battle.net client ID and secret and a Postgres URL.
+1. Copy `.env.example` to `.env` and fill in your Battle.net client ID and secret, a Postgres URL, `APP_URL` and `SESSION_SECRET`.
 2. `npm install`
-3. `npx prisma migrate dev` to create the tables.
+3. `npx prisma migrate dev` to create the tables (`npx prisma migrate deploy` on a live server).
+4. On https://develop.battle.net, open the client and add `APP_URL/api/auth/callback` (for example `http://localhost:3000/api/auth/callback`) under Redirect URLs.
 
 ## Commands
 
 - `npm run fetch-character -- us "Tommy Diamondhorn"`: fetch one character and print it (and save it if `DATABASE_URL` is set).
 - `npm run refresh`: refresh all tracked characters. Run it once a day.
 - `npm test`: scoring and mapping tests.
-- `npm run dev`: the website (a placeholder page for now).
+- `npm run dev`: the website.
 
 ## How WoW Forever's API differs
 
@@ -36,5 +41,7 @@ This is step 1 of the plan: the character data pipeline.
 ## Open items
 
 - The required level + 5 estimate is right for most leveling and dungeon gear but too low for raid gear (required level 60, item level 66-88). Gear scores match aotc.gg within 2 points on four characters, including the top one (Sealion Forever, EU, 792).
+- Battle.net's account character list (`/profile/user/wow`) for WoW Forever hasn't been tried with a real login yet (it needs a player's own token). We take each character's slug from its link and fall back to "first name surname". If a login finds no characters, the server log says why.
+- Packs draw from tracked characters only, and characters are tracked once someone looks them up or logs in. The pool starts small unless we seed it.
 - Feral druids count as DPS until we can read talents.
 - In a Claude cloud environment, Node's `fetch` only goes through the network proxy (which adds the Battle.net secret) when `NODE_USE_ENV_PROXY=1` is set.
