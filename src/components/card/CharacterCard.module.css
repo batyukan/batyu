@@ -256,6 +256,16 @@
   line-height: 1.25;
 }
 
+.guild {
+  margin: 0.15em 0 0;
+  font-size: 0.72em;
+  font-weight: 600;
+  color: var(--trim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stats {
   display: grid;
   grid-auto-flow: column;

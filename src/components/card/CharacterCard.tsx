@@ -72,8 +72,9 @@ export function CharacterCard({ card, size = 16 }: Props) {
             {card.surname && <span className={styles.surname}>{card.surname}</span>}
           </h3>
           <p className={styles.meta}>
-            {card.race} {card.className} of the {FACTION_LABEL[card.faction]}
+            {card.race} {card.className}
           </p>
+          {card.guild && <p className={styles.guild}>&lt;{card.guild}&gt;</p>}
         </div>
 
         <dl className={styles.stats}>

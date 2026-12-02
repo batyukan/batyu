@@ -7,6 +7,7 @@ export type Faction = "ALLIANCE" | "HORDE";
 export type CardData = {
   name: string;
   surname: string | null;
+  guild: string | null;
   race: string;
   className: string;
   faction: Faction;
@@ -58,6 +59,7 @@ export const formatNumber = (n: number) => n.toLocaleString("en-US");
 export function toCardData(c: {
   name: string;
   surname: string | null;
+  guild: string | null;
   race: string;
   className: string;
   faction: Faction;
@@ -71,6 +73,7 @@ export function toCardData(c: {
   return {
     name: c.name,
     surname: c.surname,
+    guild: c.guild,
     race: c.race,
     className: c.className,
     faction: c.faction,
