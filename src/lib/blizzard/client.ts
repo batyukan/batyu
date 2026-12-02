@@ -57,8 +57,9 @@ async function get<T>(region: Region, path: string, namespace: string, fetchImpl
   for (let attempt = 0; ; attempt++) {
     const res = await fetchImpl(url, { headers: { Authorization: `Bearer ${token}` } });
     if (res.status === 404) throw new NotFoundError(path);
-    // Back off on rate limits (Blizzard allows about 36,000 calls an hour per client).
-    if (res.status === 429 && attempt < 3) {
+    // Back off on rate limits (Blizzard allows about 36,000 calls an hour per client)
+    // and on the occasional server error.
+    if ((res.status === 429 || res.status >= 500) && attempt < 3) {
       await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
       continue;
     }
@@ -144,8 +145,8 @@ async function lookupItemLevel(region: Region, item: EquippedItem, f?: typeof fe
     if (!namespace) continue;
     try {
       const data = await get<ItemResponse>(region, `/data/wow/item/${id}`, namespace, f);
-      // Some WoW Forever entries are placeholders with level 1; skip those.
-      if (data.level && data.level >= (data.required_level ?? 0) && data.level > 1) return data.level;
+      // Taken as given, even level 1 (PvP insignias): aotc.gg scores those as 0 too.
+      if (data.level && data.level >= (data.required_level ?? 0)) return data.level;
     } catch (e) {
       if (!(e instanceof NotFoundError)) throw e;
     }
@@ -175,7 +176,7 @@ export async function getEquipmentWithLevels(region: Region, slug: string, f?: t
   const equipment = await getEquipment(region, slug, f);
   const raw = equipment.equipped_items ?? [];
   const levels = await Promise.all(raw.map((i) => itemLevel(region, i, f)));
-  // An item with no data and no required level (some WoW Forever items, PvP insignias)
+  // An item with no item data and no required level (some new WoW Forever items)
   // gets the average of the character's other gear rather than counting as 0.
   const known = raw
     .map((i, n) => (COSMETIC_SLOTS.has(i.slot.type) ? null : levels[n]))
