@@ -101,15 +101,17 @@
   opacity: 0.16;
 }
 
-/* Full-body render: a transparent PNG standing on the bottom edge. */
+/* Full-body render: Blizzard's 1600 x 1200 transparent PNG, with the
+   character standing roughly between 21% and 84% of its height. Scaled so
+   the character fills the art window with its feet near the bottom edge. */
 .render {
   position: absolute;
   left: 50%;
-  bottom: -4%;
-  height: 118%;
+  bottom: -22%;
+  height: 140%;
+  width: auto;
   max-width: none;
   transform: translateX(-50%);
-  object-fit: contain;
   filter: drop-shadow(0 0.4em 0.6em rgba(0, 0, 0, 0.5));
 }
 
