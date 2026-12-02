@@ -10,12 +10,11 @@ import styles from "./CharacterCard.module.css";
 
 type Props = {
   card: CardData;
-  showGearScore?: boolean;
   // Card size: everything is in em, so 16 gives a 280 x 392 px card.
   size?: number;
 };
 
-export function CharacterCard({ card, showGearScore = true, size = 16 }: Props) {
+export function CharacterCard({ card, size = 16 }: Props) {
   // Try the full-body render first, then the small avatar, then initials.
   const sources = [renderUrl(card.portraitUrl), card.portraitUrl].filter((s): s is string => !!s);
   const [failed, setFailed] = useState(0);
@@ -24,8 +23,7 @@ export function CharacterCard({ card, showGearScore = true, size = 16 }: Props) 
   const fullName = card.surname ? `${card.name} ${card.surname}` : card.name;
 
   const stats = [
-    { label: "Item level", value: card.itemLevel },
-    ...(showGearScore ? [{ label: "Gear score", value: card.gearScore }] : []),
+    { label: "Gear score", value: card.gearScore },
     { label: "Honorable kills", value: card.honorableKills },
   ];
 
@@ -54,6 +52,12 @@ export function CharacterCard({ card, showGearScore = true, size = 16 }: Props) 
               <span className={styles.levelNumber}>{card.level}</span>
               <span className={styles.levelLabel}>LVL</span>
             </span>
+          </div>
+          <div className={styles.banner} title={FACTION_LABEL[card.faction]}>
+            <span className={styles.rod} />
+            <div className={styles.cloth}>
+              <Crest faction={card.faction} className={styles.bannerCrest} />
+            </div>
           </div>
           <div className={styles.tags}>
             <span className={styles.tag}>{card.region.toUpperCase()}</span>

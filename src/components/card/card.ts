@@ -10,7 +10,6 @@ export type CardData = {
   race: string;
   faction: Faction;
   level: number;
-  itemLevel: number;
   gearScore: number;
   honorableKills: number;
   ruleset: Ruleset;
@@ -47,7 +46,6 @@ export function toCardData(c: {
   race: string;
   faction: Faction;
   level: number;
-  itemLevel: number;
   gearScore: number;
   honorableKills: number;
   ruleset: Ruleset;
@@ -60,7 +58,6 @@ export function toCardData(c: {
     race: c.race,
     faction: c.faction,
     level: c.level,
-    itemLevel: c.itemLevel,
     gearScore: c.gearScore,
     honorableKills: c.honorableKills,
     ruleset: c.ruleset,
