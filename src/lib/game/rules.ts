@@ -28,7 +28,7 @@ export function formatCoins(silver: number) {
 
 // Accounts that can open the admin page (grant coins, reset their own cards).
 // BattleTags, any letter case, here or comma-separated in the ADMIN_BATTLETAGS setting on Vercel.
-export const ADMIN_BATTLETAGS: string[] = [];
+export const ADMIN_BATTLETAGS: string[] = ["The#2861"];
 
 export function isAdmin(battletag: string, env = process.env.ADMIN_BATTLETAGS) {
   const tags = [...ADMIN_BATTLETAGS, ...(env ?? "").split(",")].map((t) => t.trim().toLowerCase()).filter(Boolean);
