@@ -906,3 +906,221 @@
   font-weight: 400;
   color: #a8957e;
 }
+
+/* PvE: zone map */
+
+.zoneGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid #3d2c1d;
+  background: linear-gradient(180deg, #261a11, #1f150e);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.zone:hover {
+  border-color: #e8a93a;
+  transform: translateY(-2px);
+}
+
+.zoneDone {
+  border-color: #6b5126;
+  background: linear-gradient(180deg, #33260f, #241a0c);
+}
+
+.zoneLevels {
+  font-size: 12px;
+  font-weight: 700;
+  color: #a8957e;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.zoneName {
+  font-family: Cinzel, Georgia, serif;
+  font-size: 18px;
+  color: #f0d9a8;
+}
+
+.zoneBar,
+.scoreBar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: #140d09;
+  overflow: hidden;
+}
+
+.zoneBar > span,
+.scoreBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c9871f, #f0b94e);
+  transition: width 0.3s ease;
+}
+
+.scoreBar {
+  height: 12px;
+}
+
+.scoreBar > .scoreWin {
+  background: linear-gradient(90deg, #3f9b4a, #7fdc84);
+}
+
+.zoneMeta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #cbbba6;
+}
+
+.zoneShort {
+  color: #d98b6f;
+}
+
+/* PvE: one zone */
+
+.fightList {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 24px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .fightList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.fight {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #3d2c1d;
+  background: #140d09;
+  font-size: 14px;
+  color: #a8957e;
+}
+
+.fight small {
+  font-size: 12px;
+}
+
+.fightWon {
+  border-color: #3f7a45;
+  color: #b9e3bc;
+}
+
+.fightWon strong::after {
+  content: " ✓";
+}
+
+.fightNext {
+  border-color: #e8a93a;
+  color: #f3ebe1;
+  box-shadow: 0 0 0 1px #e8a93a;
+}
+
+.teamHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.teamSlots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .teamSlots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.teamSlot {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #5a4430;
+  background: #2b1e14;
+  color: #f3ebe1;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 64px;
+  box-sizing: border-box;
+}
+
+.teamSlot small {
+  font-weight: 400;
+  font-size: 12px;
+  color: #a8957e;
+}
+
+.teamSlot b {
+  color: #f0d9a8;
+}
+
+.teamSlotEmpty {
+  border-style: dashed;
+  border-color: #3d2c1d;
+  background: none;
+  color: #6f5c48;
+  font-weight: 400;
+  cursor: default;
+  justify-content: center;
+}
+
+.synergyGood {
+  color: #9fdca4;
+}
+
+.synergyBad {
+  color: #e59a85;
+}
+
+.outcome {
+  margin: 0;
+  font-weight: 700;
+}
+
+.pickCard {
+  appearance: none;
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.pickCard:hover {
+  transform: translateY(-3px);
+}
+
+.picked {
+  outline: 3px solid #e8a93a;
+  outline-offset: 3px;
+}

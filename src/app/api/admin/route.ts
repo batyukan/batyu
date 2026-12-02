@@ -4,7 +4,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "../../../lib/auth/currentUser";
 import { prisma } from "../../../lib/db";
-import { adjustCoins, GameError, resetCollection, resetDailyClaim } from "../../../lib/game/economy";
+import { adjustCoins, GameError, resetCollection, resetDailyClaim, resetPve } from "../../../lib/game/economy";
 import { formatCoins, isAdmin, SILVER_PER_GOLD } from "../../../lib/game/rules";
 
 const back = (req: NextRequest, message: string) =>
@@ -31,6 +31,10 @@ export async function POST(req: NextRequest) {
     if (action === "reset-cards") {
       const starters = await resetCollection(prisma, user.id);
       return back(req, `Your collection was reset. You have ${starters} starter ${starters === 1 ? "card" : "cards"} back.`);
+    }
+    if (action === "reset-pve") {
+      await resetPve(prisma, user.id);
+      return back(req, "Your PvE progress was reset.");
     }
     if (action === "reset-claim") {
       await resetDailyClaim(prisma, user.id);

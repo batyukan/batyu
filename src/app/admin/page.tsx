@@ -68,6 +68,16 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             </button>
           </form>
         </section>
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>PvE</h2>
+          <p className={styles.muted}>Starts every zone over from fight 1. Coins already won are kept.</p>
+          <form action="/api/admin" method="post">
+            <input type="hidden" name="action" value="reset-pve" />
+            <button className={`${styles.button} ${styles.danger}`} type="submit">
+              Reset my PvE progress
+            </button>
+          </form>
+        </section>
       </div>
     </main>
   );

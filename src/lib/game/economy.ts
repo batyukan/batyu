@@ -162,6 +162,14 @@ export async function resetCollection(db: PrismaClient, userId: number) {
   });
 }
 
+// Admin tools: starts every PvE zone over.
+export async function resetPve(db: PrismaClient, userId: number) {
+  await db.$transaction([
+    db.pveProgress.deleteMany({ where: { userId } }),
+    db.pveAttempt.deleteMany({ where: { userId } }),
+  ]);
+}
+
 // Admin tools: lets the daily claim be used again today.
 export async function resetDailyClaim(db: PrismaClient, userId: number) {
   await db.user.update({ where: { id: userId }, data: { lastClaimDay: null } });
