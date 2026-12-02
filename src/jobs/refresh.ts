@@ -14,7 +14,7 @@ const MIN_LEVEL = 10;
 async function main() {
   const characters = await prisma.character.findMany({
     where: { level: { gte: MIN_LEVEL } },
-    select: { id: true, region: true, nameSlug: true, realm: { select: { slug: true } } },
+    select: { id: true, region: true, slug: true },
     orderBy: { updatedAt: "asc" },
   });
 
@@ -24,11 +24,11 @@ async function main() {
     while (next < characters.length) {
       const c = characters[next++];
       try {
-        const { result } = await syncCharacter(prisma, c.region as Region, c.realm.slug, c.nameSlug);
+        const { result } = await syncCharacter(prisma, c.region as Region, c.slug);
         counts[result]++;
       } catch (e) {
         counts.failed++;
-        console.error(`Failed ${c.region}/${c.realm.slug}/${c.nameSlug}:`, (e as Error).message);
+        console.error(`Failed ${c.region}/${c.slug}:`, (e as Error).message);
       }
     }
   }

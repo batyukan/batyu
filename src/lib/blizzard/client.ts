@@ -1,21 +1,35 @@
 // Minimal Battle.net API client for WoW Forever character data.
 // Uses the client-credentials flow; the token is cached until shortly before it expires.
+//
+// WoW Forever has no realms. A character is addressed by region plus a slug made of
+// first name and surname ("tommy-diamondhorn"), and carries a ruleset (PvP, Normal,
+// Roleplay, Roleplay PvP) instead of a realm type.
 
 export type Region = "us" | "eu" | "kr" | "tw";
 
 const TOKEN_URL = "https://oauth.battle.net/token";
 
-// WoW Forever's API namespaces aren't documented yet, so they are configurable.
-// "{region}" is replaced with us, eu, kr or tw.
-const PROFILE_NAMESPACE = process.env.BNET_PROFILE_NAMESPACE ?? "profile-classic1x-{region}";
-const DYNAMIC_NAMESPACE = process.env.BNET_DYNAMIC_NAMESPACE ?? "dynamic-classic1x-{region}";
+// "{region}" is replaced with us, eu, kr or tw. Confirmed against the live API in Dec 2026.
+const PROFILE_NAMESPACE = process.env.BNET_PROFILE_NAMESPACE ?? "profile-forever-{region}";
+// Item data. WoW Forever's own static namespace is versioned ("static-1.60.1_70399-forever-us")
+// and is read from each item's link; it lacks many items, so Classic Era's is the fallback.
+const STATIC_FALLBACK_NAMESPACE = process.env.BNET_STATIC_FALLBACK_NAMESPACE ?? "static-classic1x-{region}";
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
+// Calls made at the same time share one token request.
+let pendingToken: Promise<string> | null = null;
 
 export class NotFoundError extends Error {}
 
 export async function getAccessToken(fetchImpl: typeof fetch = fetch): Promise<string> {
   if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) return cachedToken.value;
+  pendingToken ??= requestToken(fetchImpl).finally(() => {
+    pendingToken = null;
+  });
+  return pendingToken;
+}
+
+async function requestToken(fetchImpl: typeof fetch): Promise<string> {
   const id = process.env.BNET_CLIENT_ID;
   const secret = process.env.BNET_CLIENT_SECRET;
   const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded" };
@@ -53,27 +67,29 @@ async function get<T>(region: Region, path: string, namespace: string, fetchImpl
   }
 }
 
-const charPath = (realmSlug: string, name: string) =>
-  `/profile/wow/character/${encodeURIComponent(realmSlug)}/${encodeURIComponent(name.toLowerCase())}`;
+const charPath = (slug: string) => `/profile/wow/character/${encodeURIComponent(slug)}`;
 
 // Only the fields we use are typed; the API returns more.
 export interface ProfileResponse {
+  id: number;
   name: string;
+  surname?: string;
   level: number;
   faction: { type: "ALLIANCE" | "HORDE" };
   race: { name: string };
   character_class: { name: string };
-  active_spec?: { name: string };
-  realm: { slug: string; name: string };
+  guild?: { name: string };
+  ruleset?: { id: number; name: string };
   last_login_timestamp?: number;
-  equipped_item_level?: number;
-  average_item_level?: number;
 }
 
 export interface EquippedItem {
+  item?: { id: number; key?: { href: string } };
   slot: { type: string };
   quality: { type: string };
+  // Item level. The equipment endpoint doesn't send it; we fill it in from item data.
   level?: { value: number };
+  requirements?: { level?: { value: number } };
   inventory_type?: { type: string };
 }
 
@@ -83,34 +99,90 @@ export interface EquipmentResponse {
 
 export interface PvpSummaryResponse {
   honorable_kills?: number;
+  pvp_rank?: number;
 }
 
 export interface MediaResponse {
   assets?: { key: string; value: string }[];
 }
 
-export interface RealmResponse {
-  name: string;
-  slug: string;
-  type: { type: string };
+export interface SpecializationsResponse {
+  specialization_groups?: {
+    is_active?: boolean;
+    specializations?: { specialization_name: string; spent_points?: number }[];
+  }[];
 }
 
-export const getProfile = (region: Region, realmSlug: string, name: string, f?: typeof fetch) =>
-  get<ProfileResponse>(region, charPath(realmSlug, name), PROFILE_NAMESPACE, f);
+export interface ItemResponse {
+  level?: number;
+  required_level?: number;
+}
 
-export const getEquipment = (region: Region, realmSlug: string, name: string, f?: typeof fetch) =>
-  get<EquipmentResponse>(region, charPath(realmSlug, name) + "/equipment", PROFILE_NAMESPACE, f);
+export const getProfile = (region: Region, slug: string, f?: typeof fetch) =>
+  get<ProfileResponse>(region, charPath(slug), PROFILE_NAMESPACE, f);
 
-export const getPvpSummary = (region: Region, realmSlug: string, name: string, f?: typeof fetch) =>
-  get<PvpSummaryResponse>(region, charPath(realmSlug, name) + "/pvp-summary", PROFILE_NAMESPACE, f);
+export const getEquipment = (region: Region, slug: string, f?: typeof fetch) =>
+  get<EquipmentResponse>(region, charPath(slug) + "/equipment", PROFILE_NAMESPACE, f);
 
-export const getMedia = (region: Region, realmSlug: string, name: string, f?: typeof fetch) =>
-  get<MediaResponse>(region, charPath(realmSlug, name) + "/character-media", PROFILE_NAMESPACE, f);
+export const getPvpSummary = (region: Region, slug: string, f?: typeof fetch) =>
+  get<PvpSummaryResponse>(region, charPath(slug) + "/pvp-summary", PROFILE_NAMESPACE, f);
 
-export const getRealm = (region: Region, realmSlug: string, f?: typeof fetch) =>
-  get<RealmResponse>(region, `/data/wow/realm/${encodeURIComponent(realmSlug)}`, DYNAMIC_NAMESPACE, f);
+export const getMedia = (region: Region, slug: string, f?: typeof fetch) =>
+  get<MediaResponse>(region, charPath(slug) + "/character-media", PROFILE_NAMESPACE, f);
 
-// Test hook so each test starts without a cached token.
+export const getSpecializations = (region: Region, slug: string, f?: typeof fetch) =>
+  get<SpecializationsResponse>(region, charPath(slug) + "/specializations", PROFILE_NAMESPACE, f);
+
+// Item levels never change, so they're cached for the life of the process.
+const itemLevelCache = new Map<string, number | null>();
+
+async function lookupItemLevel(region: Region, item: EquippedItem, f?: typeof fetch): Promise<number | null> {
+  const id = item.item?.id;
+  if (!id) return null;
+  const foreverNs = item.item?.key?.href ? new URL(item.item.key.href).searchParams.get("namespace") : null;
+  for (const namespace of [foreverNs, STATIC_FALLBACK_NAMESPACE]) {
+    if (!namespace) continue;
+    try {
+      const data = await get<ItemResponse>(region, `/data/wow/item/${id}`, namespace, f);
+      // Some WoW Forever entries are placeholders with level 1; skip those.
+      if (data.level && data.level >= (data.required_level ?? 0) && data.level > 1) return data.level;
+    } catch (e) {
+      if (!(e instanceof NotFoundError)) throw e;
+    }
+  }
+  return null;
+}
+
+// Item level of one equipped item. When Blizzard has no item data (WoW Forever's own items,
+// such as random-suffix versions), it is estimated as required level + 5, the usual gap for
+// Classic gear below raid level.
+export async function itemLevel(region: Region, item: EquippedItem, f?: typeof fetch): Promise<number | null> {
+  const key = `${region}:${item.item?.id}`;
+  let level = itemLevelCache.get(key);
+  if (level === undefined) {
+    level = await lookupItemLevel(region, item, f);
+    itemLevelCache.set(key, level);
+  }
+  if (level != null) return level;
+  const req = item.requirements?.level?.value;
+  return req ? req + 5 : null;
+}
+
+// Equipment with each item's level filled in.
+export async function getEquipmentWithLevels(region: Region, slug: string, f?: typeof fetch) {
+  const equipment = await getEquipment(region, slug, f);
+  const items = await Promise.all(
+    (equipment.equipped_items ?? []).map(async (i) => {
+      const level = await itemLevel(region, i, f);
+      return level == null ? i : { ...i, level: { value: level } };
+    }),
+  );
+  return { ...equipment, equipped_items: items };
+}
+
+// Test hook so each test starts without cached data.
 export function resetTokenCache() {
   cachedToken = null;
+  pendingToken = null;
+  itemLevelCache.clear();
 }

@@ -1,5 +1,5 @@
 // Character data for the WoW Forever card game.
-// Step 1 covers characters, realms and daily snapshots.
+// Step 1 covers characters and daily snapshots.
 // Users, cards, silver, packs and the market come in later steps.
 
 generator client {
@@ -29,34 +29,26 @@ enum Role {
   DPS
 }
 
-// Our names for Blizzard's realm types: Normal -> PVE, RP -> RP_PVE.
-enum RealmType {
+// WoW Forever has no realms; each character has a ruleset instead.
+// Ours vs Blizzard's: PVE = Normal, PVP = PvP, RP_PVE = Roleplay, RP_PVP = Roleplay PvP.
+enum Ruleset {
   PVE
   PVP
   RP_PVE
   RP_PVP
 }
 
-model Realm {
-  id         Int        @id @default(autoincrement())
-  region     Region
-  slug       String
-  name       String
-  type       RealmType
-  updatedAt  DateTime   @updatedAt
-  characters Character[]
-
-  @@unique([region, slug])
-}
-
 model Character {
   id            Int       @id @default(autoincrement())
   region        Region
-  realmId       Int
-  realm         Realm     @relation(fields: [realmId], references: [id])
-  // Lowercase name as used in API paths.
-  nameSlug      String
+  // Blizzard's character id.
+  blizzardId    Int?
+  // "tommy-diamondhorn": first name and surname as used in API paths.
+  slug          String
   name          String
+  surname       String?
+  ruleset       Ruleset
+  guild         String?
   faction       Faction
   race          String
   className     String
@@ -78,7 +70,7 @@ model Character {
   updatedAt     DateTime  @updatedAt
   snapshots     CharacterSnapshot[]
 
-  @@unique([realmId, nameSlug])
+  @@unique([region, slug])
   @@index([level])
 }
 

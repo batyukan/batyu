@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cardScore, statPoints } from "../src/lib/scoring/cardScore";
 import { averageItemLevel, gearScore, itemScore } from "../src/lib/scoring/gearScore";
-import { realmType, roleForSpec } from "../src/lib/blizzard/mapping";
+import { activeSpec, characterSlug, roleForSpec, rulesetType } from "../src/lib/blizzard/mapping";
 import type { EquippedItem } from "../src/lib/blizzard/client";
 
 const tops = { gearScore: 792, itemLevel: 80, honorableKills: 32473 };
@@ -63,11 +63,33 @@ describe("gear score", () => {
 });
 
 describe("mapping", () => {
-  it("renames Blizzard's realm types to ours", () => {
-    expect(realmType("NORMAL")).toBe("PVE");
-    expect(realmType("RP")).toBe("RP_PVE");
-    expect(realmType("PVP")).toBe("PVP");
-    expect(realmType("RPPVP")).toBe("RP_PVP");
+  it("renames WoW Forever's rulesets to ours", () => {
+    expect(rulesetType("Normal")).toBe("PVE");
+    expect(rulesetType("Roleplay")).toBe("RP_PVE");
+    expect(rulesetType("PvP")).toBe("PVP");
+    expect(rulesetType("Roleplay PvP")).toBe("RP_PVP");
+  });
+
+  it("builds character slugs from first name and surname", () => {
+    expect(characterSlug("Tommy Diamondhorn")).toBe("tommy-diamondhorn");
+    expect(characterSlug(" tiberius-lex ")).toBe("tiberius-lex");
+  });
+
+  it("picks the spec with the most talent points in the active group", () => {
+    const specs = {
+      specialization_groups: [
+        { is_active: false, specializations: [{ specialization_name: "Holy", spent_points: 31 }] },
+        {
+          is_active: true,
+          specializations: [
+            { specialization_name: "Protection", spent_points: 5 },
+            { specialization_name: "Retribution", spent_points: 30 },
+          ],
+        },
+      ],
+    };
+    expect(activeSpec(specs)).toBe("Retribution");
+    expect(activeSpec({ specialization_groups: [] })).toBeUndefined();
   });
 
   it("works out roles from specs", () => {

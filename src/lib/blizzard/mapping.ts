@@ -1,23 +1,17 @@
 // Turns Battle.net responses into our own values.
 
-import type { MediaResponse } from "./client";
+import type { MediaResponse, SpecializationsResponse } from "./client";
 
 export type Role = "TANK" | "HEALER" | "DPS";
-export type RealmType = "PVE" | "PVP" | "RP_PVE" | "RP_PVP";
+export type Ruleset = "PVE" | "PVP" | "RP_PVE" | "RP_PVP";
 
-// Blizzard calls PvE realms "NORMAL" and RP-PvE realms "RP".
-export function realmType(blizzardType: string): RealmType {
-  switch (blizzardType.toUpperCase()) {
-    case "PVP":
-      return "PVP";
-    case "RP":
-      return "RP_PVE";
-    case "RPPVP":
-    case "RP_PVP":
-      return "RP_PVP";
-    default:
-      return "PVE";
-  }
+// WoW Forever's rulesets by name: "PvP", "Normal", "Roleplay", "Roleplay PvP".
+export function rulesetType(name: string | undefined): Ruleset {
+  const n = (name ?? "").toLowerCase();
+  const rp = n.includes("roleplay") || n === "rp";
+  const pvp = n.includes("pvp");
+  if (rp) return pvp ? "RP_PVP" : "RP_PVE";
+  return pvp ? "PVP" : "PVE";
 }
 
 const HEALER_SPECS = new Set(["Holy", "Discipline", "Restoration"]);
@@ -36,10 +30,21 @@ export function portraitFromMedia(media: MediaResponse): string | null {
   return (assets.find((a) => a.key === "avatar") ?? assets.find((a) => a.key === "inset"))?.value ?? null;
 }
 
-// Character names in API paths are lowercase; realm slugs are already lowercase with dashes.
-export const nameSlug = (name: string) => name.toLocaleLowerCase();
-export const realmSlug = (realm: string) =>
-  realm
-    .toLowerCase()
+// The active spec is the one with the most talent points in the active group.
+export function activeSpec(specs: SpecializationsResponse): string | undefined {
+  const groups = specs.specialization_groups ?? [];
+  const group = groups.find((g) => g.is_active) ?? groups[0];
+  const best = [...(group?.specializations ?? [])].sort((a, b) => (b.spent_points ?? 0) - (a.spent_points ?? 0))[0];
+  return best && (best.spent_points ?? 0) > 0 ? best.specialization_name : undefined;
+}
+
+// API slug for a character: first name and surname, lowercase, joined by a dash.
+// "Tommy Diamondhorn" -> "tommy-diamondhorn".
+export const characterSlug = (fullName: string) =>
+  fullName
+    .trim()
+    .toLocaleLowerCase()
     .replace(/'/g, "")
-    .replace(/\s+/g, "-");
+    .replace(/[\s-]+/g, "-");
+
+export const fullName = (p: { name: string; surname?: string }) => (p.surname ? `${p.name} ${p.surname}` : p.name);
