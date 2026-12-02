@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { Crest } from "./Crest";
-import { type CardData, CLASS_COLOR, FACTION_LABEL, RULESET_LABEL, formatNumber, initials, renderUrl } from "./card";
+import { type CardData, CLASS_COLOR, FACTION_ICON, FACTION_LABEL, RULESET_LABEL, formatNumber, initials, renderUrl } from "./card";
 import styles from "./CharacterCard.module.css";
 
 type Props = {
@@ -18,6 +18,7 @@ export function CharacterCard({ card, size = 16 }: Props) {
   // Try the full-body render first, then the small avatar, then initials.
   const sources = [renderUrl(card.portraitUrl), card.portraitUrl].filter((s): s is string => !!s);
   const [failed, setFailed] = useState(0);
+  const [iconFailed, setIconFailed] = useState(false);
   const src = sources[failed];
   const isRender = src !== undefined && src === sources[0] && sources.length === 2;
   const fullName = card.surname ? `${card.name} ${card.surname}` : card.name;
@@ -57,7 +58,17 @@ export function CharacterCard({ card, size = 16 }: Props) {
           <div className={styles.banner} title={FACTION_LABEL[card.faction]}>
             <span className={styles.rod} />
             <div className={styles.cloth}>
-              <Crest faction={card.faction} className={styles.bannerCrest} />
+              {iconFailed ? (
+                <Crest faction={card.faction} className={styles.bannerCrest} />
+              ) : (
+                <img
+                  className={styles.bannerIcon}
+                  src={FACTION_ICON[card.faction]}
+                  alt={FACTION_LABEL[card.faction]}
+                  referrerPolicy="no-referrer"
+                  onError={() => setIconFailed(true)}
+                />
+              )}
             </div>
           </div>
           <div className={styles.tags}>

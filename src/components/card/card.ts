@@ -41,6 +41,13 @@ export const CLASS_COLOR: Record<string, string> = {
   Warrior: "#C69B6D",
 };
 
+// Blizzard's own faction emblems from its icon server (56 x 56 JPEGs),
+// hotlinked like the portraits.
+export const FACTION_ICON: Record<Faction, string> = {
+  ALLIANCE: "https://render.worldofwarcraft.com/us/icons/56/ui_allianceicon.jpg",
+  HORDE: "https://render.worldofwarcraft.com/us/icons/56/ui_hordeicon.jpg",
+};
+
 export const FACTION_LABEL: Record<Faction, string> = { ALLIANCE: "Alliance", HORDE: "Horde" };
 
 // Blizzard serves a full-body transparent render next to every avatar:

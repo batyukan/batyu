@@ -23,6 +23,7 @@
 .frame,
 .inner,
 .avatar,
+.bannerIcon,
 .level,
 .tag {
   clip-path: polygon(
@@ -211,12 +212,22 @@
 
 .cloth {
   height: 5.4em;
-  padding-top: 0.7em;
+  padding-top: 0.55em;
   background:
     linear-gradient(90deg, var(--trim) 0 0.16em, transparent 0.16em calc(100% - 0.16em), var(--trim) 0),
     linear-gradient(180deg, var(--deep), var(--plate));
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
   text-align: center;
+}
+
+.bannerIcon {
+  --c: 0.45em;
+  display: block;
+  width: 2.5em;
+  height: 2.5em;
+  margin: 0 auto;
+  padding: 0.12em;
+  background: var(--trim);
 }
 
 .bannerCrest {
