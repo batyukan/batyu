@@ -6,10 +6,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const SESSION_COOKIE = "session";
 export const SESSION_DAYS = 30;
 
+// SESSION_SECRET if set. Otherwise a key derived from the Battle.net client secret, so a host
+// needs one secret fewer (changing the Battle.net secret then logs everyone out).
 function secret(): string {
   const s = process.env.SESSION_SECRET;
-  if (!s || s.length < 32) throw new Error("SESSION_SECRET must be set to a random string of at least 32 characters");
-  return s;
+  if (s && s.length >= 32) return s;
+  const bnet = process.env.BNET_CLIENT_SECRET;
+  if (!s && bnet) return createHmac("sha256", bnet).update("batyu-session-key").digest("base64url");
+  throw new Error("SESSION_SECRET must be set to a random string of at least 32 characters");
 }
 
 const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("base64url");

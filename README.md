@@ -25,6 +25,15 @@ Done so far: the character data pipeline (step 1), the card design (step 2), and
 3. `npx prisma migrate dev` to create the tables (`npx prisma migrate deploy` on a live server).
 4. On https://develop.battle.net, open the client and add `APP_URL/api/auth/callback` (for example `http://localhost:3000/api/auth/callback`) under Redirect URLs.
 
+## Going live (Vercel + Neon, free)
+
+The site runs on Vercel's free Hobby plan in Frankfurt (`vercel.json`), with a free Neon Postgres database in Frankfurt created from Vercel's Storage tab. The daily jobs run on GitHub Actions (`.github/workflows/refresh.yml`), since Vercel's free functions stop after a minute and a refresh takes about 12.
+
+- Vercel settings: `BNET_CLIENT_ID` and `BNET_CLIENT_SECRET` under Environment Variables. Connecting the Neon database adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED` itself. `APP_URL` defaults to the project's production domain, and `SESSION_SECRET` defaults to a key derived from the Battle.net secret, so both are optional.
+- Each deploy runs `npm run vercel-build`: database migrations (over the unpooled connection), then `next build`.
+- On develop.battle.net, add `https://<your domain>/api/auth/callback` under Redirect URLs.
+- GitHub repository secrets `DATABASE_URL`, `BNET_CLIENT_ID` and `BNET_CLIENT_SECRET` let the "Card data" workflow run the refresh every day at 04:15 UTC and the guild seed on Mondays. Actions > Card data > Run workflow starts either one by hand (pick `seed` the first time to fill the pack pool).
+
 ## Commands
 
 - `npm run fetch-character -- us "Tommy Diamondhorn"`: fetch one character and print it (and save it if `DATABASE_URL` is set).

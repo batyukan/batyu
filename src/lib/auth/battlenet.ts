@@ -25,7 +25,12 @@ export const REGIONS: { id: Region; label: string }[] = [
 
 export const isRegion = (r: unknown): r is Region => REGIONS.some((x) => x.id === r);
 
-export const redirectUri = (origin: string) => `${process.env.APP_URL ?? origin}/api/auth/callback`;
+// The site's public address: APP_URL, else the production domain Vercel provides, else the request's own.
+export const appUrl = (origin: string) =>
+  process.env.APP_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : origin);
+
+export const redirectUri = (origin: string) => `${appUrl(origin)}/api/auth/callback`;
 
 export function authorizeUrl(state: string, origin: string): string {
   const id = process.env.BNET_CLIENT_ID;

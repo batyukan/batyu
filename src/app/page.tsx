@@ -7,7 +7,7 @@ import { ClaimButton } from "../components/site/ClaimButton";
 import { CopyInvite } from "../components/site/CopyInvite";
 import { PackOpener } from "../components/site/PackOpener";
 import styles from "../components/site/site.module.css";
-import { REGIONS } from "../lib/auth/battlenet";
+import { REGIONS, appUrl } from "../lib/auth/battlenet";
 import { currentUser } from "../lib/auth/currentUser";
 import { prisma } from "../lib/db";
 import { canClaim, DAILY_SILVER, nextClaimAt, normalizeReferralCode, PACK_COST, REFERRAL_REWARD } from "../lib/game/rules";
@@ -35,7 +35,7 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
   ]);
   const starters = Number(params.starters) || 0;
   const h = await headers();
-  const origin = process.env.APP_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const origin = appUrl(`${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`);
 
   return (
     <main className={styles.main}>
