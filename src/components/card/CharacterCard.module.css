@@ -91,31 +91,26 @@
     linear-gradient(180deg, var(--mid) 0%, var(--deep) 100%);
 }
 
-.crest {
-  position: absolute;
-  left: 50%;
-  top: 44%;
-  width: 72%;
-  transform: translate(-50%, -50%);
-  color: var(--trim);
-  opacity: 0.16;
-}
 
-/* Blizzard's faction emblem, large and faded behind the character.
-   The icon is an opaque square, so a radial mask fades its edges away. */
+/* Faction emblem: large and faded behind the character, and small in the
+   top right corner. */
 .emblem {
   position: absolute;
   left: 50%;
   top: 44%;
-  width: 92%;
-  max-width: none;
-  aspect-ratio: 1;
+  width: 70%;
   transform: translate(-50%, -50%);
-  opacity: 0.4;
-  mix-blend-mode: luminosity;
-  -webkit-mask-image: radial-gradient(circle, #000 38%, transparent 68%);
-  mask-image: radial-gradient(circle, #000 38%, transparent 68%);
+  opacity: 0.2;
 }
+
+.cornerEmblem {
+  position: absolute;
+  top: 0.55em;
+  right: 0.65em;
+  width: 3em;
+  filter: drop-shadow(0 0.1em 0.2em rgba(0, 0, 0, 0.45));
+}
+
 
 /* Full-body render: Blizzard's 1600 x 1200 transparent PNG, with the
    character standing roughly between 21% and 84% of its height. Scaled so
@@ -145,7 +140,7 @@
   object-fit: cover;
 }
 
-/* Last fallback: the character's initials on the crest. */
+/* Last fallback: the character's initials. */
 .initials {
   position: absolute;
   left: 50%;
@@ -208,38 +203,10 @@
   white-space: nowrap;
 }
 
-/* Faction banner hanging from a rod in the top right corner. */
-.banner {
-  position: absolute;
-  top: 0;
-  right: 0.8em;
-  width: 3.4em;
-  filter: drop-shadow(0 0.3em 0.4em rgba(0, 0, 0, 0.5));
-}
-
-.rod {
-  display: block;
-  height: 0.38em;
-  margin: 0 -0.35em;
-  border-radius: 0.2em;
-  background: linear-gradient(180deg, var(--trim), var(--trim-dark));
-}
-
-.cloth {
-  height: 5.4em;
-  padding-top: 0.7em;
-  background:
-    linear-gradient(90deg, var(--trim) 0 0.16em, transparent 0.16em calc(100% - 0.16em), var(--trim) 0),
-    linear-gradient(180deg, var(--deep), var(--plate));
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  text-align: center;
-}
 
 
-.bannerCrest {
-  width: 2.3em;
-  color: var(--trim);
-}
+
+
 
 .plate {
   position: relative;

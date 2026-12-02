@@ -1,11 +1,10 @@
 "use client";
 
 // The character card. Every card has the same layout; only the faction
-// changes its colours and crest.
+// changes its colours and emblem.
 
 import { useState } from "react";
-import { Crest } from "./Crest";
-import { type CardData, CLASS_COLOR, FACTION_ICON, FACTION_LABEL, RULESET_LABEL, formatNumber, initials, renderUrl } from "./card";
+import { type CardData, CLASS_COLOR, FACTION_EMBLEM, FACTION_LABEL, RULESET_LABEL, formatNumber, initials, renderUrl } from "./card";
 import styles from "./CharacterCard.module.css";
 
 type Props = {
@@ -18,7 +17,6 @@ export function CharacterCard({ card, size = 16 }: Props) {
   // Try the full-body render first, then the small avatar, then initials.
   const sources = [renderUrl(card.portraitUrl), card.portraitUrl].filter((s): s is string => !!s);
   const [failed, setFailed] = useState(0);
-  const [iconFailed, setIconFailed] = useState(false);
   const src = sources[failed];
   const isRender = src !== undefined && src === sources[0] && sources.length === 2;
   const fullName = card.surname ? `${card.name} ${card.surname}` : card.name;
@@ -33,17 +31,7 @@ export function CharacterCard({ card, size = 16 }: Props) {
       <div className={styles.frame}>
       <div className={styles.inner}>
         <div className={styles.art}>
-          {iconFailed ? (
-            <Crest faction={card.faction} className={styles.crest} />
-          ) : (
-            <img
-              className={styles.emblem}
-              src={FACTION_ICON[card.faction]}
-              alt=""
-              referrerPolicy="no-referrer"
-              onError={() => setIconFailed(true)}
-            />
-          )}
+          <img className={styles.emblem} src={FACTION_EMBLEM[card.faction]} alt="" />
           {src ? (
             <img
               key={src}
@@ -65,12 +53,7 @@ export function CharacterCard({ card, size = 16 }: Props) {
               <span className={styles.levelLabel}>LVL</span>
             </span>
           </div>
-          <div className={styles.banner} title={FACTION_LABEL[card.faction]}>
-            <span className={styles.rod} />
-            <div className={styles.cloth}>
-              <Crest faction={card.faction} className={styles.bannerCrest} />
-            </div>
-          </div>
+          <img className={styles.cornerEmblem} src={FACTION_EMBLEM[card.faction]} alt={FACTION_LABEL[card.faction]} />
           <div className={styles.tags}>
             <span className={styles.tag}>{card.region.toUpperCase()}</span>
             <span className={styles.tag}>{RULESET_LABEL[card.ruleset]}</span>
