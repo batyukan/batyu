@@ -28,6 +28,7 @@ Done so far: the character data pipeline (step 1), the card design (step 2), and
 ## Commands
 
 - `npm run fetch-character -- us "Tommy Diamondhorn"`: fetch one character and print it (and save it if `DATABASE_URL` is set).
+- `npm run seed`: fill the pack pool from guild rosters (WoW Forever's API has no leaderboards or character lists, but guild rosters work). Reads six starter guilds plus the guild of every tracked character, adds members at level 10+, and skips characters already tracked. The starter guilds hold about 1,750 characters, which takes roughly 12 minutes. `npm run seed -- eu:nihilum --max 200` reads chosen guilds only. Run it again now and then: guilds of new players get picked up.
 - `npm run refresh`: refresh all tracked characters. Run it once a day.
 - `npm test`: scoring and mapping tests.
 - `npm run dev`: the website.
@@ -42,6 +43,6 @@ Done so far: the character data pipeline (step 1), the card design (step 2), and
 
 - The required level + 5 estimate is right for most leveling and dungeon gear but too low for raid gear (required level 60, item level 66-88). Gear scores match aotc.gg within 2 points on four characters, including the top one (Sealion Forever, EU, 792).
 - Battle.net's account character list (`/profile/user/wow`) for WoW Forever hasn't been tried with a real login yet (it needs a player's own token). We take each character's slug from its link and fall back to "first name surname". If a login finds no characters, the server log says why.
-- Packs draw from tracked characters only, and characters are tracked once someone looks them up or logs in. The pool starts small unless we seed it.
+- Packs draw from tracked characters only. `npm run seed` fills the pool from guild rosters; characters with no guild are only found when their owner logs in.
 - Feral druids count as DPS until we can read talents.
 - In a Claude cloud environment, Node's `fetch` only goes through the network proxy (which adds the Battle.net secret) when `NODE_USE_ENV_PROXY=1` is set.

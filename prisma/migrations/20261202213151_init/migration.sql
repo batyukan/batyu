@@ -20,6 +20,7 @@ CREATE TABLE "public"."Character" (
     "surname" TEXT,
     "ruleset" "public"."Ruleset" NOT NULL,
     "guild" TEXT,
+    "guildSlug" TEXT,
     "faction" "public"."Faction" NOT NULL,
     "race" TEXT NOT NULL,
     "className" TEXT NOT NULL,

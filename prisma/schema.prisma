@@ -49,6 +49,8 @@ model Character {
   surname        String?
   ruleset        Ruleset
   guild          String?
+  // "obsidlan": the guild's slug, used to read its roster when seeding.
+  guildSlug      String?
   faction        Faction
   race           String
   className      String

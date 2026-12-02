@@ -69,6 +69,8 @@ export interface AccountProfileResponse {
       character?: { href?: string };
       name?: string;
       surname?: string;
+      // Guild rosters send this; the account list may too.
+      slug?: string;
       level?: number;
     }[];
   }[];
@@ -78,8 +80,9 @@ export type AccountCharacter = { name: string; level: number; slugs: string[] };
 
 // The slugs to try for one character on the account. WoW Forever has no realms, so the link's last
 // path segment should be the slug ("tommy-diamondhorn"); the name is the fallback.
-export function slugCandidates(c: { character?: { href?: string }; name?: string; surname?: string }): string[] {
+export function slugCandidates(c: { character?: { href?: string }; name?: string; surname?: string; slug?: string }): string[] {
   const out: string[] = [];
+  if (c.slug) out.push(c.slug.toLowerCase());
   const href = c.character?.href;
   if (href) {
     const path = new URL(href).pathname.split("/character/")[1];

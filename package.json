@@ -12,7 +12,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "refresh": "tsx src/jobs/refresh.ts",
-    "fetch-character": "tsx src/jobs/fetch-character.ts"
+    "fetch-character": "tsx src/jobs/fetch-character.ts",
+    "seed": "tsx src/jobs/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",

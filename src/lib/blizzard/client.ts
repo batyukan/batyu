@@ -79,7 +79,7 @@ export interface ProfileResponse {
   faction: { type: "ALLIANCE" | "HORDE" };
   race: { name: string };
   character_class: { name: string };
-  guild?: { name: string };
+  guild?: { name: string; slug?: string };
   ruleset?: { id: number; name: string };
   last_login_timestamp?: number;
 }
@@ -118,6 +118,14 @@ export interface ItemResponse {
   level?: number;
   required_level?: number;
 }
+
+export interface GuildRosterResponse {
+  members?: { character: { slug?: string; name: string; surname?: string; level: number } }[];
+}
+
+// WoW Forever guilds have no realm either: /data/wow/guild/{guild-slug}/roster.
+export const getGuildRoster = (region: Region, guildSlug: string, f?: typeof fetch) =>
+  get<GuildRosterResponse>(region, `/data/wow/guild/${encodeURIComponent(guildSlug)}/roster`, PROFILE_NAMESPACE, f);
 
 export const getProfile = (region: Region, slug: string, f?: typeof fetch) =>
   get<ProfileResponse>(region, charPath(slug), PROFILE_NAMESPACE, f);
