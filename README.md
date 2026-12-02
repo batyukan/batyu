@@ -17,7 +17,8 @@ Done so far: the character data pipeline (step 1), the card design (step 2), and
 - Starter cards (step 3): on each login we read the WoW Forever characters on the player's Battle.net account, add any we don't track yet, and give one card of each character the first time we see the player owns it.
 - Gold and silver: one wallet stored in silver, shown as gold and silver like the game (100 silver = 1 gold). The header shows the balance, the daily claim button and, once claimed, a countdown to the next claim, plus an "Invite friends" panel with the invite link.
 - Admin page (`/admin`): add or remove gold and silver, reset the daily claim, and reset your collection back to your starter cards. Only for BattleTags listed in `ADMIN_BATTLETAGS` (in `src/lib/game/rules.ts`, or comma-separated in the Vercel setting of the same name), and it only changes the admin's own account.
-- Pages: `/` (login page, or the pack table: 5 packs side by side, opened one by one or all at once), `/collection` (sortable, in a scrollable box with 6 cards per row on desktop), `/admin`, `/cards` (design preview).
+- Pages: `/` (login page, or the pack table: 5 packs side by side, opened one by one or all at once), `/collection` (sortable, in a scrollable box with 6 cards per row on desktop), `/leaderboards`, `/admin`, `/cards` (design preview).
+- Leaderboards (`src/lib/leaderboards.ts`): players by most cards, most different characters, packs opened, friends invited, most copies of one card and of their own character; characters by level, gear score and honorable kills, either highest now or gained this week, this month or all time (from the daily snapshots), filtered by region, ruleset and faction. Top 50 each.
 - `src/jobs/refresh.ts`: daily refresh of every tracked character (level 10+), then updates the top values scores scale against.
 
 ## Setup

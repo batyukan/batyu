@@ -1,0 +1,156 @@
+// Leaderboards for players (collections) and characters (current stats and gains from daily snapshots).
+// Each board is one SQL query returning the top rows.
+
+import { Prisma, type PrismaClient } from "@prisma/client";
+
+export const TOP = 50;
+
+// ---- Players ----
+
+export const PLAYER_BOARDS = {
+  cards: { label: "Most cards", unit: "cards" },
+  unique: { label: "Most different characters", unit: "characters" },
+  packs: { label: "Most packs opened", unit: "packs" },
+  referrals: { label: "Most friends invited", unit: "friends" },
+  copies: { label: "Most copies of one card", unit: "copies" },
+  own: { label: "Most copies of own character", unit: "copies" },
+} as const;
+
+export type PlayerBoard = keyof typeof PLAYER_BOARDS;
+
+export type PlayerRow = {
+  userId: number;
+  battletag: string;
+  value: number;
+  // For the copies boards: the character those copies are of.
+  characterName?: string | null;
+  characterSurname?: string | null;
+  className?: string | null;
+};
+
+export async function playerBoard(db: PrismaClient, board: PlayerBoard): Promise<PlayerRow[]> {
+  const rows = await db.$queryRaw<PlayerRow[]>(playerQuery(board));
+  return rows.map((r) => ({ ...r, value: Number(r.value) }));
+}
+
+function playerQuery(board: PlayerBoard): Prisma.Sql {
+  switch (board) {
+    case "cards":
+    case "unique":
+      return Prisma.sql`
+        SELECT u.id AS "userId", u.battletag, ${board === "cards" ? Prisma.sql`SUM(cc.count)` : Prisma.sql`COUNT(*)`} AS value
+        FROM "CollectedCard" cc JOIN "User" u ON u.id = cc."userId"
+        GROUP BY u.id ORDER BY value DESC, u.id LIMIT ${TOP}`;
+    case "packs":
+      return Prisma.sql`
+        SELECT id AS "userId", battletag, "packsOpened" AS value FROM "User"
+        WHERE "packsOpened" > 0 ORDER BY value DESC, id LIMIT ${TOP}`;
+    case "referrals":
+      return Prisma.sql`
+        SELECT u.id AS "userId", u.battletag, COUNT(*) AS value
+        FROM "User" f JOIN "User" u ON u.id = f."referredById"
+        GROUP BY u.id ORDER BY value DESC, u.id LIMIT ${TOP}`;
+    case "copies":
+    case "own":
+      return Prisma.sql`
+        SELECT u.id AS "userId", u.battletag, cc.count AS value,
+          c.name AS "characterName", c.surname AS "characterSurname", c."className"
+        FROM "CollectedCard" cc
+        JOIN "User" u ON u.id = cc."userId"
+        JOIN "Character" c ON c.id = cc."characterId"
+        WHERE cc.count > 1 ${board === "own" ? Prisma.sql`AND c."ownerId" = cc."userId"` : Prisma.empty}
+        ORDER BY value DESC, cc."firstObtainedAt" LIMIT ${TOP}`;
+  }
+}
+
+// ---- Characters ----
+
+export const STATS = {
+  level: { label: "Level", column: "level" },
+  gear: { label: "Gear score", column: "gearScore" },
+  hk: { label: "Honorable kills", column: "honorableKills" },
+} as const;
+
+export type Stat = keyof typeof STATS;
+
+// "now" ranks current values; the others rank how much a character gained in that period.
+export const PERIODS = {
+  now: { label: "Highest now", days: 0 },
+  week: { label: "Gained this week", days: 7 },
+  month: { label: "Gained this month", days: 30 },
+  all: { label: "Gained all time", days: null },
+} as const;
+
+export type Period = keyof typeof PERIODS;
+
+export type CharacterFilters = {
+  region?: string;
+  ruleset?: string;
+  faction?: string;
+};
+
+export type CharacterRow = {
+  id: number;
+  name: string;
+  surname: string | null;
+  guild: string | null;
+  race: string;
+  className: string;
+  faction: "ALLIANCE" | "HORDE";
+  region: string;
+  ruleset: string;
+  level: number;
+  portraitUrl: string | null;
+  value: number;
+};
+
+const REGIONS = ["us", "eu", "kr", "tw"];
+const RULESETS = ["PVE", "PVP", "RP_PVE", "RP_PVP"];
+const FACTIONS = ["ALLIANCE", "HORDE"];
+
+// Only known values reach the query; anything else is ignored.
+export function cleanFilters(f: CharacterFilters): CharacterFilters {
+  return {
+    region: f.region && REGIONS.includes(f.region) ? f.region : undefined,
+    ruleset: f.ruleset && RULESETS.includes(f.ruleset) ? f.ruleset : undefined,
+    faction: f.faction && FACTIONS.includes(f.faction) ? f.faction : undefined,
+  };
+}
+
+export async function characterBoard(
+  db: PrismaClient,
+  stat: Stat,
+  period: Period,
+  filters: CharacterFilters,
+  now = new Date(),
+): Promise<CharacterRow[]> {
+  const f = cleanFilters(filters);
+  const where = [Prisma.sql`c."missingSince" IS NULL`];
+  if (f.region) where.push(Prisma.sql`c.region = ${f.region}::"Region"`);
+  if (f.ruleset) where.push(Prisma.sql`c.ruleset = ${f.ruleset}::"Ruleset"`);
+  if (f.faction) where.push(Prisma.sql`c.faction = ${f.faction}::"Faction"`);
+  const col = Prisma.raw(`"${STATS[stat].column}"`);
+  const fields = Prisma.sql`c.id, c.name, c.surname, c.guild, c.race, c."className", c.faction, c.region, c.ruleset, c.level, c."portraitUrl"`;
+
+  let rows: CharacterRow[];
+  if (period === "now") {
+    rows = await db.$queryRaw<CharacterRow[]>`
+      SELECT ${fields}, c.${col} AS value FROM "Character" c
+      WHERE ${Prisma.join(where, " AND ")} AND c.${col} > 0
+      ORDER BY value DESC, c.id LIMIT ${TOP}`;
+  } else {
+    // Gain = current value minus the first snapshot inside the period.
+    const days = PERIODS[period].days;
+    const since = days === null ? new Date(0) : new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+    rows = await db.$queryRaw<CharacterRow[]>`
+      SELECT ${fields}, c.${col} - s.${col} AS value FROM "Character" c
+      JOIN LATERAL (
+        SELECT ${col} FROM "CharacterSnapshot"
+        WHERE "characterId" = c.id AND day >= ${since}::date
+        ORDER BY day ASC LIMIT 1
+      ) s ON true
+      WHERE ${Prisma.join(where, " AND ")} AND c.${col} - s.${col} > 0
+      ORDER BY value DESC, c.id LIMIT ${TOP}`;
+  }
+  return rows.map((r) => ({ ...r, value: Number(r.value) }));
+}

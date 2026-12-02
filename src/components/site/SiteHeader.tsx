@@ -33,6 +33,9 @@ export async function SiteHeader() {
             <Link href="/collection" className={styles.navLink}>
               Collection
             </Link>
+            <Link href="/leaderboards" className={styles.navLink}>
+              Leaderboards
+            </Link>
             <HeaderInvite url={inviteUrl} reward={formatCoins(REFERRAL_REWARD)} invited={invited} />
             {isAdmin(user.battletag) && (
               <Link href="/admin" className={styles.navLink}>
