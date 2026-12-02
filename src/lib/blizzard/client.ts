@@ -18,16 +18,18 @@ export async function getAccessToken(fetchImpl: typeof fetch = fetch): Promise<s
   if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) return cachedToken.value;
   const id = process.env.BNET_CLIENT_ID;
   const secret = process.env.BNET_CLIENT_SECRET;
-  if (!id || !secret) throw new Error("BNET_CLIENT_ID and BNET_CLIENT_SECRET must be set");
-  const res = await fetchImpl(TOKEN_URL, {
-    method: "POST",
-    headers: {
-      Authorization: "Basic " + Buffer.from(`${id}:${secret}`).toString("base64"),
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-  });
-  if (!res.ok) throw new Error(`Battle.net token request failed: ${res.status}`);
+  const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded" };
+  // With both values set (local dev), send them as Basic auth. Without them, we assume a proxy
+  // adds the Authorization header to requests for oauth.battle.net, as a Claude cloud
+  // environment's Network secret does, so the secret never sits in this process.
+  if (id && secret) {
+    headers.Authorization = "Basic " + Buffer.from(`${id}:${secret}`).toString("base64");
+  }
+  const res = await fetchImpl(TOKEN_URL, { method: "POST", headers, body: "grant_type=client_credentials" });
+  if (!res.ok) {
+    const hint = id && secret ? "" : " (BNET_CLIENT_ID/BNET_CLIENT_SECRET are unset and no proxy added credentials)";
+    throw new Error(`Battle.net token request failed: ${res.status}${hint}`);
+  }
   const json = (await res.json()) as { access_token: string; expires_in: number };
   cachedToken = { value: json.access_token, expiresAt: Date.now() + json.expires_in * 1000 };
   return cachedToken.value;
