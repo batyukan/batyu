@@ -1,0 +1,105 @@
+// Character data for the WoW Forever card game.
+// Step 1 covers characters, realms and daily snapshots.
+// Users, cards, silver, packs and the market come in later steps.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Region {
+  us
+  eu
+  kr
+  tw
+}
+
+enum Faction {
+  ALLIANCE
+  HORDE
+}
+
+enum Role {
+  TANK
+  HEALER
+  DPS
+}
+
+// Our names for Blizzard's realm types: Normal -> PVE, RP -> RP_PVE.
+enum RealmType {
+  PVE
+  PVP
+  RP_PVE
+  RP_PVP
+}
+
+model Realm {
+  id         Int        @id @default(autoincrement())
+  region     Region
+  slug       String
+  name       String
+  type       RealmType
+  updatedAt  DateTime   @updatedAt
+  characters Character[]
+
+  @@unique([region, slug])
+}
+
+model Character {
+  id            Int       @id @default(autoincrement())
+  region        Region
+  realmId       Int
+  realm         Realm     @relation(fields: [realmId], references: [id])
+  // Lowercase name as used in API paths.
+  nameSlug      String
+  name          String
+  faction       Faction
+  race          String
+  className     String
+  spec          String?
+  role          Role?
+  level         Int
+  itemLevel     Int
+  gearScore     Int
+  honorableKills Int
+  portraitUrl   String?
+  // From the profile; lets the refresh skip characters who haven't played.
+  lastLoginAt   DateTime?
+  // When we last fetched gear (skipped if the character hasn't logged in since).
+  gearFetchedAt DateTime?
+  mediaFetchedAt DateTime?
+  // Set when the armory returns 404 (deleted, renamed or transferred).
+  missingSince  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  snapshots     CharacterSnapshot[]
+
+  @@unique([realmId, nameSlug])
+  @@index([level])
+}
+
+// One row per character per day, so leaderboards can measure gains.
+model CharacterSnapshot {
+  id             Int       @id @default(autoincrement())
+  characterId    Int
+  character      Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  day            DateTime  @db.Date
+  level          Int
+  itemLevel      Int
+  gearScore      Int
+  honorableKills Int
+
+  @@unique([characterId, day])
+  @@index([day])
+}
+
+// Global values the card score scales against, such as the HK world leader.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
