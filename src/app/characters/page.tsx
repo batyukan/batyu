@@ -1,0 +1,150 @@
+// Characters: every tracked character with its stats, to search, filter and rank.
+// This is where the market will hook in: each row opens the character's own page.
+
+import Link from "next/link";
+import { CLASS_COLOR, FACTION_EMBLEM, RULESET_LABEL } from "../../components/card/card";
+import { Chips, pageHref, type Params } from "../../components/site/Chips";
+import styles from "../../components/site/site.module.css";
+import { currentUser } from "../../lib/auth/currentUser";
+import { prisma } from "../../lib/db";
+import { characterBoard, CLASS_NAMES, cleanFilters, PERIODS, type Period, type Stat, STATS } from "../../lib/leaderboards";
+
+export const metadata = { title: "Characters · WoW Forever Cards" };
+export const dynamic = "force-dynamic";
+
+const PER_PAGE = 50;
+const REGION_OPTIONS = [["", "All regions"], ["us", "US"], ["eu", "EU"], ["kr", "KR"], ["tw", "TW"]] as const;
+const RULESET_OPTIONS = [["", "All rulesets"], ...Object.entries(RULESET_LABEL)] as const;
+const FACTION_OPTIONS = [["", "Both factions"], ["ALLIANCE", "Alliance"], ["HORDE", "Horde"]] as const;
+const CLASS_OPTIONS = [["", "All classes"], ...CLASS_NAMES.map((c) => [c, c] as const)] as const;
+
+export default async function Characters({ searchParams }: { searchParams: Promise<Params> }) {
+  const params = await searchParams;
+  const user = await currentUser();
+  const stat: Stat = params.stat && params.stat in STATS ? (params.stat as Stat) : "level";
+  const period: Period = params.period && params.period in PERIODS ? (params.period as Period) : "now";
+  const filters = cleanFilters(params);
+  const page = Math.max(0, Math.min(1000, Number(params.page) || 0));
+  const gain = period !== "now";
+
+  // One extra row tells whether there is a next page.
+  const rows = await characterBoard(prisma, stat, period, filters, { page, perPage: PER_PAGE + 1 });
+  const hasNext = rows.length > PER_PAGE;
+  const shown = rows.slice(0, PER_PAGE);
+  const mine = user
+    ? new Map(
+        (
+          await prisma.collectedCard.findMany({
+            where: { userId: user.id, characterId: { in: shown.map((r) => r.id) } },
+            select: { characterId: true, count: true },
+          })
+        ).map((c) => [c.characterId, c.count]),
+      )
+    : new Map<number, number>();
+
+  const base: Params = { stat: params.stat, period: params.period, ...filters };
+  const path = "/characters";
+
+  return (
+    <main className={styles.main}>
+      <h1 className={styles.title}>Characters</h1>
+      <p className={styles.lead}>
+        Every character in the packs, with their stats. Rank them by what they have now, or by what they gained this week,
+        this month or all time.
+      </p>
+
+      <form action={path} method="get" className={styles.searchRow}>
+        {Object.entries(base)
+          .filter(([k, v]) => v && k !== "q")
+          .map(([k, v]) => (
+            <input key={k} type="hidden" name={k} value={v} />
+          ))}
+        <input
+          className={styles.inviteInput}
+          type="search"
+          name="q"
+          defaultValue={filters.q ?? ""}
+          placeholder="Search by name"
+          aria-label="Search by name"
+        />
+        <button className={`${styles.button} ${styles.secondary}`} type="submit">
+          Search
+        </button>
+      </form>
+
+      <Chips
+        path={path}
+        params={base}
+        name="stat"
+        value={stat === "level" ? "" : stat}
+        options={(Object.keys(STATS) as Stat[]).map((k) => [k === "level" ? "" : k, STATS[k].label])}
+      />
+      <Chips
+        path={path}
+        params={base}
+        name="period"
+        value={period === "now" ? "" : period}
+        options={(Object.keys(PERIODS) as Period[]).map((k) => [k === "now" ? "" : k, PERIODS[k].label])}
+      />
+      <div className={styles.filterRow}>
+        <Chips path={path} params={base} name="region" value={filters.region ?? ""} options={REGION_OPTIONS} />
+        <Chips path={path} params={base} name="ruleset" value={filters.ruleset ?? ""} options={RULESET_OPTIONS} />
+        <Chips path={path} params={base} name="faction" value={filters.faction ?? ""} options={FACTION_OPTIONS} />
+        <Chips path={path} params={base} name="className" value={filters.className ?? ""} options={CLASS_OPTIONS} />
+      </div>
+
+      <ol className={styles.board} start={page * PER_PAGE + 1}>
+        {shown.length === 0 && (
+          <li className={styles.boardEmpty}>
+            {gain ? "No gains recorded for this view yet. Gains show up after a few daily refreshes." : "No characters match."}
+          </li>
+        )}
+        {shown.map((r, i) => (
+          <li key={r.id}>
+            <Link href={`/characters/${r.id}`} className={`${styles.boardRow} ${styles.boardLink}`}>
+              <span className={`${styles.rank} ${page === 0 && i < 3 ? styles.rankTop : ""}`}>{page * PER_PAGE + i + 1}</span>
+              {r.portraitUrl ? (
+                <img className={styles.boardAvatar} src={r.portraitUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
+              ) : (
+                <span className={styles.boardAvatar} />
+              )}
+              <span className={styles.boardName}>
+                <span style={{ color: CLASS_COLOR[r.className] }}>
+                  {r.name} {r.surname ?? ""}
+                  {r.ownerId && <span className={styles.tagPill}>Player</span>}
+                  {mine.get(r.id) && <span className={`${styles.tagPill} ${styles.tagMine}`}>You have ×{mine.get(r.id)}</span>}
+                </span>
+                <small>
+                  {r.level} {r.race} {r.className}
+                  {r.guild && ` · <${r.guild}>`} · {r.region.toUpperCase()}{" "}
+                  {RULESET_LABEL[r.ruleset as keyof typeof RULESET_LABEL]}
+                </small>
+              </span>
+              <img className={styles.boardFaction} src={FACTION_EMBLEM[r.faction]} alt={r.faction === "HORDE" ? "Horde" : "Alliance"} />
+              <span className={styles.boardValue}>
+                {gain && "+"}
+                {r.value.toLocaleString("en-US")}
+                <small> {STATS[stat].label.toLowerCase()}</small>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+
+      {(page > 0 || hasNext) && (
+        <nav className={styles.packActions} style={{ marginTop: 16 }}>
+          {page > 0 && (
+            <Link className={`${styles.button} ${styles.secondary}`} href={pageHref(path, base, { page: page > 1 ? String(page - 1) : undefined })}>
+              Previous
+            </Link>
+          )}
+          {hasNext && (
+            <Link className={`${styles.button} ${styles.secondary}`} href={pageHref(path, base, { page: String(page + 1) })}>
+              Next
+            </Link>
+          )}
+        </nav>
+      )}
+    </main>
+  );
+}

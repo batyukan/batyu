@@ -80,14 +80,14 @@ export default async function Collection({ searchParams }: { searchParams: Promi
           <div className={styles.collectionBox}>
           <div className={styles.cards}>
             {cards.map((c) => (
-              <div key={c.id} className={`${styles.cardSlot} ${styles.fluidSlot}`}>
+              <Link key={c.id} href={`/characters/${c.character.id}`} className={`${styles.cardSlot} ${styles.fluidSlot}`}>
                 {c.count > 1 && (
                   <span className={styles.count} title={`${c.count} copies`}>
                     ×{c.count}
                   </span>
                 )}
                 <CharacterCard card={toCardData(c.character)} />
-              </div>
+              </Link>
             ))}
           </div>
           </div>

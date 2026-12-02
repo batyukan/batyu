@@ -33,6 +33,9 @@ export async function SiteHeader() {
             <Link href="/collection" className={styles.navLink}>
               Collection
             </Link>
+            <Link href="/characters" className={styles.navLink}>
+              Characters
+            </Link>
             <Link href="/pve" className={styles.navLink}>
               PvE
             </Link>

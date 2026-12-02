@@ -87,7 +87,12 @@ export type CharacterFilters = {
   region?: string;
   ruleset?: string;
   faction?: string;
+  className?: string;
+  // Part of a name ("tommy", "diamond").
+  q?: string;
 };
+
+export const CLASS_NAMES = ["Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior"];
 
 export type CharacterRow = {
   id: number;
@@ -101,6 +106,7 @@ export type CharacterRow = {
   ruleset: string;
   level: number;
   portraitUrl: string | null;
+  ownerId: number | null;
   value: number;
 };
 
@@ -114,6 +120,8 @@ export function cleanFilters(f: CharacterFilters): CharacterFilters {
     region: f.region && REGIONS.includes(f.region) ? f.region : undefined,
     ruleset: f.ruleset && RULESETS.includes(f.ruleset) ? f.ruleset : undefined,
     faction: f.faction && FACTIONS.includes(f.faction) ? f.faction : undefined,
+    className: f.className && CLASS_NAMES.includes(f.className) ? f.className : undefined,
+    q: typeof f.q === "string" && f.q.trim() ? f.q.trim().slice(0, 40) : undefined,
   };
 }
 
@@ -122,22 +130,25 @@ export async function characterBoard(
   stat: Stat,
   period: Period,
   filters: CharacterFilters,
-  now = new Date(),
+  { page = 0, perPage = TOP, now = new Date() }: { page?: number; perPage?: number; now?: Date } = {},
 ): Promise<CharacterRow[]> {
   const f = cleanFilters(filters);
   const where = [Prisma.sql`c."missingSince" IS NULL`];
   if (f.region) where.push(Prisma.sql`c.region = ${f.region}::"Region"`);
   if (f.ruleset) where.push(Prisma.sql`c.ruleset = ${f.ruleset}::"Ruleset"`);
   if (f.faction) where.push(Prisma.sql`c.faction = ${f.faction}::"Faction"`);
+  if (f.className) where.push(Prisma.sql`c."className" = ${f.className}`);
+  if (f.q) where.push(Prisma.sql`(c.name || ' ' || COALESCE(c.surname, '')) ILIKE ${`%${f.q.replace(/[\\%_]/g, "\\$&")}%`}`);
+  const limit = Prisma.sql`LIMIT ${perPage} OFFSET ${Math.max(0, page) * perPage}`;
   const col = Prisma.raw(`"${STATS[stat].column}"`);
-  const fields = Prisma.sql`c.id, c.name, c.surname, c.guild, c.race, c."className", c.faction, c.region, c.ruleset, c.level, c."portraitUrl"`;
+  const fields = Prisma.sql`c.id, c.name, c.surname, c.guild, c.race, c."className", c.faction, c.region, c.ruleset, c.level, c."portraitUrl", c."ownerId"`;
 
   let rows: CharacterRow[];
   if (period === "now") {
     rows = await db.$queryRaw<CharacterRow[]>`
       SELECT ${fields}, c.${col} AS value FROM "Character" c
-      WHERE ${Prisma.join(where, " AND ")} AND c.${col} > 0
-      ORDER BY value DESC, c.id LIMIT ${TOP}`;
+      WHERE ${Prisma.join(where, " AND ")}
+      ORDER BY value DESC, c.id ${limit}`;
   } else {
     // Gain = current value minus the first snapshot inside the period.
     const days = PERIODS[period].days;
@@ -150,7 +161,7 @@ export async function characterBoard(
         ORDER BY day ASC LIMIT 1
       ) s ON true
       WHERE ${Prisma.join(where, " AND ")} AND c.${col} - s.${col} > 0
-      ORDER BY value DESC, c.id LIMIT ${TOP}`;
+      ORDER BY value DESC, c.id ${limit}`;
   }
   return rows.map((r) => ({ ...r, value: Number(r.value) }));
 }

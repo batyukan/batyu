@@ -832,10 +832,7 @@
   border-bottom: none;
 }
 
-.boardRow:nth-child(-n + 3) .rank {
-  background: #e8a93a;
-  color: #2a1a08;
-}
+
 
 .boardMe {
   background: #2f2414;
@@ -858,6 +855,11 @@
   font-size: 13px;
   background: #2b1e14;
   color: #d9cbb8;
+}
+
+.rankTop {
+  background: #e8a93a;
+  color: #2a1a08;
 }
 
 .boardAvatar {
@@ -1123,4 +1125,98 @@
 .picked {
   outline: 3px solid #e8a93a;
   outline-offset: 3px;
+}
+
+/* Characters */
+
+.searchRow {
+  display: flex;
+  gap: 8px;
+  max-width: 480px;
+  margin-bottom: 16px;
+}
+
+.boardLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.boardLink:hover {
+  background: #1f150e;
+}
+
+.board > li:last-child > .boardRow {
+  border-bottom: none;
+}
+
+.tagPill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 2px;
+  color: #d9cbb8;
+  background: #2b1e14;
+  border: 1px solid #4a3725;
+}
+
+.tagMine {
+  color: #2a1a08;
+  background: #e8a93a;
+  border-color: #e8a93a;
+}
+
+.characterPage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .characterPage {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+.characterInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.statTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+
+.statTable th,
+.statTable td {
+  padding: 10px 8px;
+  text-align: right;
+  border-bottom: 1px solid #2b1e14;
+}
+
+.statTable thead th {
+  color: #a8957e;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.statTable tbody th {
+  text-align: left;
+  color: #cbbba6;
+  font-weight: 600;
+}
+
+.statTable td:nth-child(2) {
+  font-weight: 800;
+  color: #f3ebe1;
 }
