@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createSessionValue, readSessionValue } from "../src/lib/auth/session";
 import { slugCandidates } from "../src/lib/auth/battlenet";
-import { canClaim, newReferralCode, nextClaimAt, normalizeReferralCode, utcDay } from "../src/lib/game/rules";
+import { canClaim, formatCoins, isAdmin, newReferralCode, nextClaimAt, normalizeReferralCode, splitCoins, utcDay } from "../src/lib/game/rules";
 
 beforeAll(() => {
   process.env.SESSION_SECRET = "test-secret-test-secret-test-secret-123";
@@ -71,5 +71,23 @@ describe("account characters", () => {
         surname: "Kan",
       }),
     ).toEqual(["batyu-kan"]);
+  });
+});
+
+describe("gold and silver", () => {
+  it("shows 100 silver as 1 gold", () => {
+    expect(splitCoins(250)).toEqual({ gold: 2, silver: 50 });
+    expect(formatCoins(250)).toBe("2 gold 50 silver");
+    expect(formatCoins(100)).toBe("1 gold");
+    expect(formatCoins(20)).toBe("20 silver");
+    expect(formatCoins(0)).toBe("0 silver");
+  });
+});
+
+describe("admins", () => {
+  it("match BattleTags from the setting, ignoring case and spaces", () => {
+    expect(isAdmin("Jakab#2101", " jakab#2101 , other#1")).toBe(true);
+    expect(isAdmin("Someone#1", "jakab#2101")).toBe(false);
+    expect(isAdmin("Someone#1", undefined)).toBe(false);
   });
 });

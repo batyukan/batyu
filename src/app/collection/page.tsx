@@ -37,7 +37,7 @@ export default async function Collection({ searchParams }: { searchParams: Promi
   const own = cards.filter((c) => c.character.ownerId === user.id).length;
 
   return (
-    <main className={styles.main}>
+    <main className={`${styles.main} ${styles.wide}`}>
       <h1 className={styles.title}>Your collection</h1>
       <div className={styles.stats}>
         <div className={styles.stat}>
@@ -77,17 +77,19 @@ export default async function Collection({ searchParams }: { searchParams: Promi
               </Link>
             ))}
           </nav>
+          <div className={styles.collectionBox}>
           <div className={styles.cards}>
             {cards.map((c) => (
-              <div key={c.id} className={styles.cardSlot}>
+              <div key={c.id} className={`${styles.cardSlot} ${styles.fluidSlot}`}>
                 {c.count > 1 && (
                   <span className={styles.count} title={`${c.count} copies`}>
                     ×{c.count}
                   </span>
                 )}
-                <CharacterCard card={toCardData(c.character)} size={14} />
+                <CharacterCard card={toCardData(c.character)} />
               </div>
             ))}
+          </div>
           </div>
         </>
       )}

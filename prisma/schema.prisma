@@ -125,6 +125,8 @@ model User {
   characters   Character[]     @relation("OwnedCharacters")
   cards        CollectedCard[]
   packOpenings PackOpening[]
+  pveProgress  PveProgress[]
+  pveAttempts  PveAttempt[]
 }
 
 // A character in a player's collection. Duplicates stack in one slot.
@@ -151,4 +153,34 @@ model PackOpening {
   openedAt    DateTime  @default(now())
 
   @@index([userId])
+}
+
+// PvE: how many of a zone's 10 fights the player has won. Fights are won in order.
+model PveProgress {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Zone id from src/lib/game/pve.ts, such as "westfall".
+  zone      String
+  wins      Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, zone])
+}
+
+// Every PvE fight, won or lost, with the team that fought it.
+model PveAttempt {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  zone         String
+  fight        Int
+  characterIds Int[]
+  score        Float
+  target       Int
+  won          Boolean
+  reward       Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([userId, zone])
 }
