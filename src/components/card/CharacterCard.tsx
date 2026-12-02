@@ -33,7 +33,17 @@ export function CharacterCard({ card, size = 16 }: Props) {
       <div className={styles.frame}>
       <div className={styles.inner}>
         <div className={styles.art}>
-          <Crest faction={card.faction} className={styles.crest} />
+          {iconFailed ? (
+            <Crest faction={card.faction} className={styles.crest} />
+          ) : (
+            <img
+              className={styles.emblem}
+              src={FACTION_ICON[card.faction]}
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={() => setIconFailed(true)}
+            />
+          )}
           {src ? (
             <img
               key={src}
@@ -58,17 +68,7 @@ export function CharacterCard({ card, size = 16 }: Props) {
           <div className={styles.banner} title={FACTION_LABEL[card.faction]}>
             <span className={styles.rod} />
             <div className={styles.cloth}>
-              {iconFailed ? (
-                <Crest faction={card.faction} className={styles.bannerCrest} />
-              ) : (
-                <img
-                  className={styles.bannerIcon}
-                  src={FACTION_ICON[card.faction]}
-                  alt={FACTION_LABEL[card.faction]}
-                  referrerPolicy="no-referrer"
-                  onError={() => setIconFailed(true)}
-                />
-              )}
+              <Crest faction={card.faction} className={styles.bannerCrest} />
             </div>
           </div>
           <div className={styles.tags}>

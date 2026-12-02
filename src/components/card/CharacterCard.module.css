@@ -23,7 +23,6 @@
 .frame,
 .inner,
 .avatar,
-.bannerIcon,
 .level,
 .tag {
   clip-path: polygon(
@@ -100,6 +99,22 @@
   transform: translate(-50%, -50%);
   color: var(--trim);
   opacity: 0.16;
+}
+
+/* Blizzard's faction emblem, large and faded behind the character.
+   The icon is an opaque square, so a radial mask fades its edges away. */
+.emblem {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 92%;
+  max-width: none;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0.4;
+  mix-blend-mode: luminosity;
+  -webkit-mask-image: radial-gradient(circle, #000 38%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 38%, transparent 68%);
 }
 
 /* Full-body render: Blizzard's 1600 x 1200 transparent PNG, with the
@@ -212,7 +227,7 @@
 
 .cloth {
   height: 5.4em;
-  padding-top: 0.55em;
+  padding-top: 0.7em;
   background:
     linear-gradient(90deg, var(--trim) 0 0.16em, transparent 0.16em calc(100% - 0.16em), var(--trim) 0),
     linear-gradient(180deg, var(--deep), var(--plate));
@@ -220,15 +235,6 @@
   text-align: center;
 }
 
-.bannerIcon {
-  --c: 0.45em;
-  display: block;
-  width: 2.5em;
-  height: 2.5em;
-  margin: 0 auto;
-  padding: 0.12em;
-  background: var(--trim);
-}
 
 .bannerCrest {
   width: 2.3em;
