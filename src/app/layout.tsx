@@ -1,3 +1,5 @@
+import { SiteHeader } from "../components/site/SiteHeader";
+
 export const metadata = { title: "WoW Forever Cards" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -11,7 +13,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap"
         />
       </head>
-      <body style={{ margin: 0, background: "#1a120d", color: "#f3ebe1", fontFamily: "system-ui, sans-serif" }}>
+      <body
+        style={{ margin: 0, background: "#1a120d", color: "#f3ebe1", fontFamily: "Inter, system-ui, sans-serif" }}
+      >
+        <SiteHeader />
         {children}
       </body>
     </html>

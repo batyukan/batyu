@@ -69,6 +69,7 @@ export async function syncCharacter(
     surname: profile.surname ?? null,
     ruleset: rulesetType(profile.ruleset?.name),
     guild: profile.guild?.name ?? null,
+    guildSlug: profile.guild?.slug ?? null,
     faction: profile.faction.type,
     race: profile.race.name,
     className,

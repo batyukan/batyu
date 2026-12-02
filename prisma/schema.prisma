@@ -1,6 +1,6 @@
-// Character data for the WoW Forever card game.
-// Step 1 covers characters and daily snapshots.
-// Users, cards, silver, packs and the market come in later steps.
+// Data for the WoW Forever card game.
+// Step 1: characters and daily snapshots. Step 3: players, silver, packs and collections.
+// The market comes in a later step.
 
 generator client {
   provider = "prisma-client-js"
@@ -39,36 +39,43 @@ enum Ruleset {
 }
 
 model Character {
-  id            Int       @id @default(autoincrement())
-  region        Region
+  id             Int                 @id @default(autoincrement())
+  region         Region
   // Blizzard's character id.
-  blizzardId    Int?
+  blizzardId     Int?
   // "tommy-diamondhorn": first name and surname as used in API paths.
-  slug          String
-  name          String
-  surname       String?
-  ruleset       Ruleset
-  guild         String?
-  faction       Faction
-  race          String
-  className     String
-  spec          String?
-  role          Role?
-  level         Int
-  itemLevel     Int
-  gearScore     Int
+  slug           String
+  name           String
+  surname        String?
+  ruleset        Ruleset
+  guild          String?
+  // "obsidlan": the guild's slug, used to read its roster when seeding.
+  guildSlug      String?
+  faction        Faction
+  race           String
+  className      String
+  spec           String?
+  role           Role?
+  level          Int
+  itemLevel      Int
+  gearScore      Int
   honorableKills Int
-  portraitUrl   String?
+  portraitUrl    String?
   // From the profile; lets the refresh skip characters who haven't played.
-  lastLoginAt   DateTime?
+  lastLoginAt    DateTime?
   // When we last fetched gear (skipped if the character hasn't logged in since).
-  gearFetchedAt DateTime?
+  gearFetchedAt  DateTime?
   mediaFetchedAt DateTime?
   // Set when the armory returns 404 (deleted, renamed or transferred).
-  missingSince  DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  snapshots     CharacterSnapshot[]
+  missingSince   DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  snapshots      CharacterSnapshot[]
+  // The player whose Battle.net account has this character, once they've logged in.
+  ownerId        Int?
+  owner          User?               @relation("OwnedCharacters", fields: [ownerId], references: [id], onDelete: SetNull)
+  collected      CollectedCard[]
+  packOpenings   PackOpening[]
 
   @@unique([region, slug])
   @@index([level])
@@ -94,4 +101,54 @@ model Setting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// A player. Battle.net is the only way to log in.
+model User {
+  id           Int             @id @default(autoincrement())
+  // The account id from Battle.net ("sub"); stays the same if the BattleTag changes.
+  battlenetId  String          @unique
+  battletag    String
+  // The region they logged in with; their characters are looked up there.
+  region       Region
+  silver       Int             @default(0)
+  // Start of the UTC day of the last daily claim.
+  lastClaimDay DateTime?       @db.Date
+  packsOpened  Int             @default(0)
+  // Their own invite code, shared as /?ref=CODE.
+  referralCode String          @unique
+  referredById Int?
+  referredBy   User?           @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals    User[]          @relation("Referrals")
+  createdAt    DateTime        @default(now())
+  lastLoginAt  DateTime        @default(now())
+  characters   Character[]     @relation("OwnedCharacters")
+  cards        CollectedCard[]
+  packOpenings PackOpening[]
+}
+
+// A character in a player's collection. Duplicates stack in one slot.
+model CollectedCard {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  characterId     Int
+  character       Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  count           Int       @default(1)
+  firstObtainedAt DateTime  @default(now())
+
+  @@unique([userId, characterId])
+}
+
+// Every pack opened, kept for history and leaderboards.
+model PackOpening {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  characterId Int
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  cost        Int
+  openedAt    DateTime  @default(now())
+
+  @@index([userId])
 }
