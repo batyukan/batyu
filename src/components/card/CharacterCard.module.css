@@ -1,0 +1,250 @@
+/* One card design for every character. Only the faction changes the colours.
+   Sizes are in em, so a card scales with its font-size (16px = 280 x 392 px). */
+
+.card {
+  --deep: #0e2557;
+  --mid: #2b56b0;
+  --glow: #7fb0ff;
+  --trim: #e6c574;
+  --trim-dark: #8c6a22;
+  --plate: #0a1a3d;
+  position: relative;
+  width: 17.5em;
+  height: 24.5em;
+  padding: 0.42em;
+  border-radius: 0.95em;
+  background: linear-gradient(150deg, var(--trim) 0%, var(--trim-dark) 38%, var(--trim) 62%, var(--trim-dark) 100%);
+  box-shadow: 0 0.15em 0 rgba(255, 255, 255, 0.25) inset, 0 0.8em 1.6em rgba(0, 0, 0, 0.45);
+  color: #f6efe2;
+  font-family: "Inter", system-ui, sans-serif;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  flex: none;
+}
+
+.card[data-faction="HORDE"] {
+  --deep: #3d0907;
+  --mid: #a3241a;
+  --glow: #ff8a4c;
+  --trim: #c99a68;
+  --trim-dark: #5a3520;
+  --plate: #2a0605;
+}
+
+.card:hover {
+  transform: translateY(-0.3em) rotate(-0.6deg);
+  box-shadow: 0 0.15em 0 rgba(255, 255, 255, 0.25) inset, 0 1.2em 2.2em rgba(0, 0, 0, 0.55);
+}
+
+.inner {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  border-radius: 0.6em;
+  overflow: hidden;
+  background: var(--deep);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+/* Sheen that sweeps across on hover. */
+.inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.16) 48%, transparent 60%);
+  transform: translateX(-100%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+
+.card:hover .inner::after {
+  transform: translateX(100%);
+}
+
+.art {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--glow) 55%, transparent) 0%, transparent 55%),
+    linear-gradient(180deg, var(--mid) 0%, var(--deep) 100%);
+}
+
+.crest {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 72%;
+  transform: translate(-50%, -50%);
+  color: var(--trim);
+  opacity: 0.16;
+}
+
+/* Full-body render: a transparent PNG standing on the bottom edge. */
+.render {
+  position: absolute;
+  left: 50%;
+  bottom: -4%;
+  height: 118%;
+  max-width: none;
+  transform: translateX(-50%);
+  object-fit: contain;
+  filter: drop-shadow(0 0.4em 0.6em rgba(0, 0, 0, 0.5));
+}
+
+/* Fallback when only the small avatar is available. */
+.avatar {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 7.2em;
+  height: 7.2em;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 0.22em solid var(--trim);
+  box-shadow: 0 0 0 0.12em var(--trim-dark), 0 0.5em 1em rgba(0, 0, 0, 0.5);
+  object-fit: cover;
+  background: var(--deep);
+}
+
+/* Last fallback: the character's initials on the crest. */
+.initials {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  font-size: 3.4em;
+  letter-spacing: 0.02em;
+  color: var(--trim);
+  text-shadow: 0 0.06em 0 rgba(0, 0, 0, 0.6);
+}
+
+.level {
+  position: absolute;
+  top: 0.55em;
+  left: 0.55em;
+  display: grid;
+  place-items: center;
+  width: 2.7em;
+  height: 2.7em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--mid), var(--plate) 75%);
+  border: 0.16em solid var(--trim);
+  box-shadow: 0 0.2em 0.5em rgba(0, 0, 0, 0.5);
+  line-height: 1;
+  text-align: center;
+}
+
+.levelNumber {
+  font-size: 1.15em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.levelLabel {
+  display: block;
+  font-size: 0.5em;
+  font-weight: 600;
+  opacity: 0.8;
+  margin-top: 0.1em;
+}
+
+.tags {
+  position: absolute;
+  top: 0.6em;
+  right: 0.55em;
+  display: flex;
+  gap: 0.3em;
+}
+
+.tag {
+  padding: 0.25em 0.55em;
+  border-radius: 1em;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid color-mix(in srgb, var(--trim) 60%, transparent);
+  font-size: 0.68em;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.plate {
+  position: relative;
+  padding: 0.55em 0.8em 0.5em;
+  background: var(--plate);
+  border-top: 0.14em solid var(--trim);
+  border-bottom: 1px solid color-mix(in srgb, var(--trim) 45%, transparent);
+  text-align: center;
+}
+
+.name {
+  margin: 0;
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  font-size: 1.3em;
+  line-height: 1.05;
+  color: #fff6df;
+  overflow-wrap: anywhere;
+}
+
+.surname {
+  display: block;
+  font-size: 0.68em;
+  font-weight: 600;
+  color: var(--trim);
+  margin-top: 0.1em;
+}
+
+.meta {
+  margin: 0.35em 0 0;
+  font-size: 0.78em;
+  color: rgba(246, 239, 226, 0.8);
+  line-height: 1.25;
+}
+
+.stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0.5em 0.4em 0.55em;
+  background: linear-gradient(180deg, var(--plate), #000);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  margin: 0;
+  text-align: center;
+}
+
+.stat + .stat {
+  border-left: 1px solid color-mix(in srgb, var(--trim) 35%, transparent);
+}
+
+.statValue {
+  margin: 0;
+  font-size: 1.12em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.statLabel {
+  font-size: 0.66em;
+  color: var(--trim);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .inner::after {
+    transition: none;
+  }
+  .card:hover {
+    transform: none;
+  }
+}
