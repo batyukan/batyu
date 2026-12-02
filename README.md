@@ -6,8 +6,8 @@ This is step 1 of the plan: the character data pipeline.
 
 ## What's here
 
-- `prisma/schema.prisma`: realms, characters and one snapshot per character per day (for "most gained" leaderboards).
-- `src/lib/blizzard/client.ts`: Battle.net API client (token, profile, equipment, PvP summary, portrait, realm).
+- `prisma/schema.prisma`: characters and one snapshot per character per day (for "most gained" leaderboards).
+- `src/lib/blizzard/client.ts`: Battle.net API client (token, profile, equipment with item levels, PvP summary, specs, portrait).
 - `src/lib/scoring/cardScore.ts`: card score. Level, gear and honorable kills are each worth 0-60 points, so a card scores about 10-180. HK scales so the world leader gets 60, gear so the best tracked character gets 60.
 - `src/lib/scoring/gearScore.ts`: gear score from equipped items, based on the GearScore addon formula, since the API doesn't provide one.
 - `src/lib/characters.ts`: fetch and store one character. Skips gear and PvP calls when the character hasn't logged in since the last fetch, and refreshes portraits weekly.
@@ -21,12 +21,19 @@ This is step 1 of the plan: the character data pipeline.
 
 ## Commands
 
-- `npm run fetch-character -- us <realm> <name>`: fetch one character and print it (and save it if `DATABASE_URL` is set).
+- `npm run fetch-character -- us "Tommy Diamondhorn"`: fetch one character and print it (and save it if `DATABASE_URL` is set).
 - `npm run refresh`: refresh all tracked characters. Run it once a day.
 - `npm test`: scoring and mapping tests.
 - `npm run dev`: the website (a placeholder page for now).
 
+## How WoW Forever's API differs
+
+- There are no realms. A character is found by region and a slug of first name and surname (`tommy-diamondhorn`), in the `profile-forever-{region}` namespace. Instead of a realm type, each character has a ruleset: PvP, Normal, Roleplay or Roleplay PvP.
+- The equipment endpoint doesn't send item levels, and there's no average item level on the profile. We look each item up in WoW Forever's item data, then in Classic Era's. Items in neither (WoW Forever's own versions, such as random "of Stamina" items) get required level + 5, the usual gap for Classic gear below raid level, and items with no required level either get the average of the character's other gear. Item data saying level 1 (PvP insignias) is kept, so those score 0. Item levels are cached per process.
+- Specs come from the specializations endpoint: the tree with the most points in the active group.
+
 ## Open items
 
-- WoW Forever's API namespaces aren't confirmed yet. They're set by `BNET_PROFILE_NAMESPACE` and `BNET_DYNAMIC_NAMESPACE` and will be checked against real characters.
+- The required level + 5 estimate is right for most leveling and dungeon gear but too low for raid gear (required level 60, item level 66-88). Gear scores match aotc.gg within 2 points on four characters, including the top one (Sealion Forever, EU, 792).
 - Feral druids count as DPS until we can read talents.
+- In a Claude cloud environment, Node's `fetch` only goes through the network proxy (which adds the Battle.net secret) when `NODE_USE_ENV_PROXY=1` is set.

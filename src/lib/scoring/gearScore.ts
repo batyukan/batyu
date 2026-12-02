@@ -76,8 +76,9 @@ export function gearScore(items: EquippedItem[], className: string): number {
 }
 
 // Average item level over the slots that count, the way the game shows it.
+// Level-1 items (PvP insignias in WoW Forever's data) are left out so they don't drag it down.
 export function averageItemLevel(items: EquippedItem[]): number {
-  const counted = items.filter((i) => SLOT_MOD[i.slot.type] !== undefined && i.level);
+  const counted = items.filter((i) => SLOT_MOD[i.slot.type] !== undefined && (i.level?.value ?? 0) > 1);
   if (!counted.length) return 0;
   const total = counted.reduce((s, i) => s + (i.level?.value ?? 0), 0);
   return Math.round(total / counted.length);
