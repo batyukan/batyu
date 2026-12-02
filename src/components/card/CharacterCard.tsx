@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { Crest } from "./Crest";
-import { type CardData, FACTION_LABEL, RULESET_LABEL, formatNumber, initials, renderUrl } from "./card";
+import { type CardData, CLASS_COLOR, FACTION_LABEL, RULESET_LABEL, formatNumber, initials, renderUrl } from "./card";
 import styles from "./CharacterCard.module.css";
 
 type Props = {
@@ -67,12 +67,12 @@ export function CharacterCard({ card, size = 16 }: Props) {
         </div>
 
         <div className={styles.plate}>
-          <h3 className={styles.name}>
+          <h3 className={styles.name} style={{ color: CLASS_COLOR[card.className] }}>
             {card.name}
             {card.surname && <span className={styles.surname}>{card.surname}</span>}
           </h3>
           <p className={styles.meta}>
-            {card.race} of the {FACTION_LABEL[card.faction]}
+            {card.race} {card.className} of the {FACTION_LABEL[card.faction]}
           </p>
         </div>
 

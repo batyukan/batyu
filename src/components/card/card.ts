@@ -8,6 +8,7 @@ export type CardData = {
   name: string;
   surname: string | null;
   race: string;
+  className: string;
   faction: Faction;
   level: number;
   gearScore: number;
@@ -23,6 +24,20 @@ export const RULESET_LABEL: Record<Ruleset, string> = {
   PVP: "PvP",
   RP_PVE: "RP-PvE",
   RP_PVP: "RP-PvP",
+};
+
+// The game's class colours, used for the character's name. Shaman is lightened
+// from #0070DD so it stays readable on the dark name plate.
+export const CLASS_COLOR: Record<string, string> = {
+  Druid: "#FF7C0A",
+  Hunter: "#AAD372",
+  Mage: "#3FC7EB",
+  Paladin: "#F48CBA",
+  Priest: "#FFFFFF",
+  Rogue: "#FFF468",
+  Shaman: "#2E8FFF",
+  Warlock: "#8788EE",
+  Warrior: "#C69B6D",
 };
 
 export const FACTION_LABEL: Record<Faction, string> = { ALLIANCE: "Alliance", HORDE: "Horde" };
@@ -44,6 +59,7 @@ export function toCardData(c: {
   name: string;
   surname: string | null;
   race: string;
+  className: string;
   faction: Faction;
   level: number;
   gearScore: number;
@@ -56,6 +72,7 @@ export function toCardData(c: {
     name: c.name,
     surname: c.surname,
     race: c.race,
+    className: c.className,
     faction: c.faction,
     level: c.level,
     gearScore: c.gearScore,

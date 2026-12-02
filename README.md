@@ -11,7 +11,7 @@ This is step 1 of the plan: the character data pipeline.
 - `src/lib/scoring/cardScore.ts`: card score. Level, gear and honorable kills are each worth 0-60 points, so a card scores about 10-180. HK scales so the world leader gets 60, gear so the best tracked character gets 60.
 - `src/lib/scoring/gearScore.ts`: gear score from equipped items, based on the GearScore addon formula, since the API doesn't provide one.
 - `src/lib/characters.ts`: fetch and store one character. Skips gear and PvP calls when the character hasn't logged in since the last fetch, and refreshes portraits weekly.
-- `src/components/card/`: the character card (step 2). One design for every card, coloured by faction, showing portrait, name, race, faction, level, region, ruleset, gear score and honorable kills, with a hanging faction banner. Portraits hotlink Blizzard's full-body render (`-main-raw.png`, derived from the stored avatar URL), falling back to the avatar, then to initials. Preview it at `/cards` with real sample characters.
+- `src/components/card/`: the character card (step 2). One design for every card, coloured by faction, showing portrait, name (in class colour), race, class, faction, level, region, ruleset, gear score and honorable kills, with a hanging faction banner. Portraits hotlink Blizzard's full-body render (`-main-raw.png`, derived from the stored avatar URL), falling back to the avatar, then to initials. Preview it at `/cards` with real sample characters.
 - `src/jobs/refresh.ts`: daily refresh of every tracked character (level 10+), then updates the top values scores scale against.
 
 ## Setup
