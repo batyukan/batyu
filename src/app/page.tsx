@@ -94,6 +94,21 @@ function Landing({ referral, error }: { referral: string | null; error?: string 
               Log in with Battle.net
             </button>
           </form>
+          <details className={styles.safety}>
+            <summary>Is this safe?</summary>
+            <ul>
+              <li>
+                You type your password only on Blizzard&apos;s own login page: check that the address bar shows
+                {" "}<strong>battle.net</strong>. This site never sees your password.
+              </li>
+              <li>
+                Blizzard only shares your BattleTag and your World of Warcraft character list with us. We get no email,
+                no password, no payment details, and we can&apos;t change anything on your account.
+              </li>
+              <li>You can remove the site&apos;s access any time in your Battle.net account settings.</li>
+              <li>Cards, gold and silver are just for fun. Nothing costs real money.</li>
+            </ul>
+          </details>
           <div className={styles.steps}>
             <div className={styles.panel}>
               <h2 className={styles.panelTitle}>Your characters</h2>
