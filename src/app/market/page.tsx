@@ -9,7 +9,7 @@ import { ListingButton } from "../../components/site/MarketControls";
 import styles from "../../components/site/site.module.css";
 import { currentUser } from "../../lib/auth/currentUser";
 import { prisma } from "../../lib/db";
-import { AUCTION_HOURS, MARKET_FEE_PERCENT, MAX_ACTIVE_LISTINGS, MIN_PACKS_TO_SELL } from "../../lib/game/rules";
+import { AUCTION_HOURS, MARKET_FEE_PERCENT, MAX_ACTIVE_AUCTIONS, MAX_ACTIVE_LISTINGS, MIN_PACKS_TO_SELL } from "../../lib/game/rules";
 import { TimeLeft } from "../../components/site/TimeLeft";
 import { CLASS_NAMES, cleanFilters } from "../../lib/leaderboards";
 
@@ -144,7 +144,8 @@ export default async function Market({ searchParams }: { searchParams: Promise<P
       <p className={styles.lead}>
         Buy cards at a set price, bid in {AUCTION_HOURS}-hour auctions, or sell to other players' offers. To sell, bid or
         make an offer, click any character. Sellers pay a {MARKET_FEE_PERCENT}% fee on each sale, can list up to{" "}
-        {MAX_ACTIVE_LISTINGS} cards at a time, and can start selling after opening {MIN_PACKS_TO_SELL} packs.
+        {MAX_ACTIVE_LISTINGS} cards at a time (of them {MAX_ACTIVE_AUCTIONS} auctions), and can start selling after opening{" "}
+        {MIN_PACKS_TO_SELL} packs.
       </p>
 
       <Chips path={path} params={{}} name="tab" value={tab} options={user ? TABS : TABS.filter(([k]) => k !== "mine")} />

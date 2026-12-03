@@ -10,6 +10,7 @@ import {
   AUCTION_HOURS,
   formatCoins,
   LISTING_DAYS,
+  MAX_ACTIVE_AUCTIONS,
   MAX_ACTIVE_LISTINGS,
   MAX_LISTING_PRICE,
   MIN_LISTING_PRICE,
@@ -73,6 +74,10 @@ export async function listCard(
     await checkCanSell(tx, userId);
     const active = await tx.listing.count({ where: { sellerId: userId, status: "ACTIVE" } });
     if (active >= MAX_ACTIVE_LISTINGS) throw new GameError(`You can have at most ${MAX_ACTIVE_LISTINGS} cards listed at once.`);
+    if (auction) {
+      const auctions = await tx.listing.count({ where: { sellerId: userId, status: "ACTIVE", kind: "AUCTION" } });
+      if (auctions >= MAX_ACTIVE_AUCTIONS) throw new GameError(`You can run at most ${MAX_ACTIVE_AUCTIONS} auctions at once.`);
+    }
 
     if (serial === undefined) {
       await takePlainCopy(tx, userId, characterId);
