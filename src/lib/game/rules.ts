@@ -64,6 +64,21 @@ export const MARKET_FEE_PERCENT = 5;
 export const MAX_ACTIVE_LISTINGS = 20;
 // Highest price allowed, in silver (10,000 gold).
 export const MAX_LISTING_PRICE = 1_000_000;
+// Lowest price for a sale, offer or starting bid, in silver, so cards can't be handed to a friend for nothing.
+export const MIN_LISTING_PRICE = 10;
+// Packs a player must have opened before they can sell (stops fresh extra accounts funnelling daily coins).
+export const MIN_PACKS_TO_SELL = 10;
+// Set-price listings come down after this long; auctions run this long.
+export const LISTING_DAYS = 7;
+export const AUCTION_HOURS = 24;
+// Most auctions one player can run at once (they also count toward MAX_ACTIVE_LISTINGS).
+export const MAX_ACTIVE_AUCTIONS = 5;
+// A bid in an auction's last minutes pushes its end out to this long from the bid, so sniping doesn't pay.
+export const AUCTION_EXTEND_MINUTES = 5;
+// Each bid must beat the last by this much (percent, and at least 1 silver).
+export const MIN_BID_RAISE_PERCENT = 5;
+export const minNextBid = (highBid: number | null, start: number) =>
+  highBid === null ? start : highBid + Math.max(1, Math.ceil((highBid * MIN_BID_RAISE_PERCENT) / 100));
 
 // What the seller gets for a sale at this price, after the fee (at least 1 silver).
 export const sellerPayout = (price: number) => Math.max(1, price - Math.ceil((price * MARKET_FEE_PERCENT) / 100));

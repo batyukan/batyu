@@ -170,7 +170,14 @@ export async function resetCollection(db: PrismaClient, userId: number) {
     await tx.numberedCard.deleteMany({
       where: { OR: [{ userId }, ...listedNumbered.map((l) => ({ characterId: l.characterId, serial: l.serial!, userId: null }))] },
     });
-    // Listed copies are part of the collection too.
+    // Listed copies are part of the collection too. Bids held on their auctions go back to the bidders.
+    const bidOn = await tx.listing.findMany({
+      where: { sellerId: userId, status: "ACTIVE", highBidderId: { not: null } },
+      select: { highBidderId: true, highBid: true },
+    });
+    for (const b of bidOn) {
+      await tx.user.update({ where: { id: b.highBidderId! }, data: { silver: { increment: b.highBid ?? 0 } } });
+    }
     await tx.listing.updateMany({ where: { sellerId: userId, status: "ACTIVE" }, data: { status: "CANCELLED", closedAt: new Date() } });
     // Open offers keep their held silver; they stay open.
     const own = await tx.character.findMany({ where: { ownerId: userId }, select: { id: true }, orderBy: { level: "desc" } });

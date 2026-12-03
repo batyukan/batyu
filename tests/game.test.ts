@@ -109,3 +109,21 @@ describe("numbered copies", () => {
     expect(nextPackSerial([2, 3, 4, 5])).toBe(null);
   });
 });
+
+describe("auctions", () => {
+  it("need each bid to beat the last by 5%, and at least 1 silver", async () => {
+    const { minNextBid } = await import("../src/lib/game/rules");
+    expect(minNextBid(null, 50)).toBe(50);
+    expect(minNextBid(100, 50)).toBe(105);
+    expect(minNextBid(10, 10)).toBe(11);
+    expect(minNextBid(1001, 10)).toBe(1052);
+  });
+
+  it("show the time left in days, hours or minutes", async () => {
+    const { formatLeft } = await import("../src/components/site/TimeLeft");
+    expect(formatLeft(26 * 3600_000)).toBe("1d 2h left");
+    expect(formatLeft(3 * 3600_000 + 12 * 60_000)).toBe("3h 12m left");
+    expect(formatLeft(90_000)).toBe("2m left");
+    expect(formatLeft(0)).toBe("Ending…");
+  });
+});

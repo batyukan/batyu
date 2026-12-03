@@ -134,6 +134,7 @@ model User {
   pveAttempts  PveAttempt[]
   listings     Listing[]       @relation("Seller")
   purchases    Listing[]       @relation("Buyer")
+  highBids     Listing[]       @relation("HighBidder")
   offers       Offer[]         @relation("Bidder")
   offersFilled Offer[]         @relation("OfferSeller")
   numbered     NumberedCard[]
@@ -199,30 +200,49 @@ enum ListingStatus {
   ACTIVE
   SOLD
   CANCELLED
+  // Ran out of time unsold: the card went back to the seller.
+  EXPIRED
 }
 
-// A card for sale on the market. Listing takes one copy out of the seller's collection until
-// it sells (the buyer gets it) or is cancelled (the seller gets it back).
+enum ListingKind {
+  // A set price; the first buyer gets it.
+  FIXED
+  // Bids for a set time; the highest bid when it ends wins.
+  AUCTION
+}
+
+// A card for sale on the market, at a set price or by auction. Listing takes one copy out of the
+// seller's collection until it sells (the buyer gets it), or is cancelled or expires (the seller gets it back).
 model Listing {
-  id          Int           @id @default(autoincrement())
-  sellerId    Int
-  seller      User          @relation("Seller", fields: [sellerId], references: [id], onDelete: Cascade)
-  characterId Int
-  character   Character     @relation(fields: [characterId], references: [id], onDelete: Cascade)
-  // In silver (100 silver = 1 gold).
-  price       Int
-  status      ListingStatus @default(ACTIVE)
-  buyerId     Int?
-  buyer       User?         @relation("Buyer", fields: [buyerId], references: [id], onDelete: SetNull)
+  id           Int           @id @default(autoincrement())
+  sellerId     Int
+  seller       User          @relation("Seller", fields: [sellerId], references: [id], onDelete: Cascade)
+  characterId  Int
+  character    Character     @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  kind         ListingKind   @default(FIXED)
+  // In silver (100 silver = 1 gold). For an auction: the starting price, and once sold, the winning bid.
+  price        Int
+  status       ListingStatus @default(ACTIVE)
+  // When a set-price listing expires, or an auction ends.
+  endsAt       DateTime?
+  // Auctions: the highest bid so far (its silver is held from the bidder) and how many bids came in.
+  highBid      Int?
+  highBidderId Int?
+  highBidder   User?         @relation("HighBidder", fields: [highBidderId], references: [id], onDelete: SetNull)
+  bids         Int           @default(0)
+  buyerId      Int?
+  buyer        User?         @relation("Buyer", fields: [buyerId], references: [id], onDelete: SetNull)
   // What the seller received after the market fee.
-  payout      Int?
+  payout       Int?
   // Set when the copy for sale is a numbered one (#1-#5).
-  serial      Int?
-  createdAt   DateTime      @default(now())
-  closedAt    DateTime?
+  serial       Int?
+  createdAt    DateTime      @default(now())
+  closedAt     DateTime?
 
   @@index([status, characterId, price])
   @@index([sellerId, status])
+  @@index([status, endsAt])
+  @@index([highBidderId, status])
 }
 
 // A bid: a player offers a price for a character's card. The silver is held when the offer is made.
