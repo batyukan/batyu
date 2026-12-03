@@ -11,6 +11,9 @@ export const MAX_ACCOUNT_CHARACTERS = 30;
 // Packs on the table at once on the pack page.
 export const PACKS_PER_ROW = 5;
 
+// Numbered foil copies per character. #1 is kept for the character's own player.
+export const NUMBERED_COPIES = 5;
+
 export const SILVER_PER_GOLD = 100;
 
 // Splits a balance kept in silver into gold and silver, for display.

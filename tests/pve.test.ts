@@ -49,4 +49,25 @@ describe("PvE", () => {
     expect(r.missing).toEqual(["a healer"]);
     expect(r.total).toBe(0);
   });
+
+  it("weakens each ghost but rewards a full ghost team, more in haunted zones", () => {
+    const rule = { kind: "none" } as const;
+    const living = teamScore([0, 1, 2, 3, 4].map((i) => card(i)), { zone: westfall, number: 1, target: 1, rule }, tops);
+    const oneGhost = teamScore(
+      [0, 1, 2, 3, 4].map((i) => card(i, { ghost: i === 0 })),
+      { zone: westfall, number: 1, target: 1, rule },
+      tops,
+    );
+    expect(oneGhost.base).toBe(97);
+    expect(oneGhost.synergies.some((s) => s.label.startsWith("Ghost party"))).toBe(false);
+
+    const ghosts = [0, 1, 2, 3, 4].map((i) => card(i, { ghost: true }));
+    const plain = teamScore(ghosts, { zone: westfall, number: 1, target: 1, rule }, tops);
+    expect(plain.base).toBe(85);
+    expect(plain.synergies.at(-1)).toEqual({ label: "Ghost party", times: 1.5 });
+    expect(plain.total).toBeGreaterThan(living.total);
+
+    const haunted = teamScore(ghosts, { zone: zoneById("duskwood")!, number: 1, target: 1, rule }, tops);
+    expect(haunted.synergies.at(-1)).toEqual({ label: "Ghost party (haunted zone)", times: 2 });
+  });
 });

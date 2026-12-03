@@ -550,6 +550,30 @@
   color: #e9d6ad;
 }
 
+/* Same hover as the cards: a small lift and tilt, and a sheen sweeping across. */
+.pack {
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.pack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.22) 48%, transparent 60%);
+  transform: translateX(-100%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+
+.pack:not(:disabled):hover {
+  transform: translateY(-6px) rotate(-0.6deg);
+  filter: brightness(1.08);
+}
+
+.pack:not(:disabled):hover::after {
+  transform: translateX(100%);
+}
+
 .shaking {
   animation: shake 0.9s ease-in-out both;
 }
@@ -721,6 +745,14 @@
 
 .packNew {
   color: #f2c46b;
+}
+
+.packFoil {
+  font-weight: 700;
+  background: linear-gradient(90deg, #f6d27a, #ef8fd2, #8fd8f7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .emptySlot {
@@ -1388,4 +1420,75 @@
 a.cardSlot {
   color: inherit;
   text-decoration: none;
+}
+
+/* Ghosts */
+
+.tagGhost {
+  color: #1b1d21;
+  background: #c9d6e3;
+  border-color: #c9d6e3;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.ghostNotice {
+  background: #23262b;
+  border-color: #5d636c;
+  color: #dbe3ec;
+}
+
+/* Numbered foil copies */
+
+.tagFoil {
+  color: #1b1d21;
+  background: linear-gradient(120deg, #f6d27a, #ef8fd2, #8fd8f7);
+  border-color: transparent;
+}
+
+.numberedList {
+  margin-top: 20px;
+  width: 280px;
+}
+
+.numberedList ol {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.numberedList li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 14px;
+}
+
+.serial {
+  min-width: 26px;
+  font-weight: 700;
+  background: linear-gradient(90deg, #f6d27a, #ef8fd2, #8fd8f7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Welcome packs: a foil-trimmed pack for the player's own characters. */
+.welcomePack {
+  background: linear-gradient(120deg, #f6d27a, #ef8fd2, #8fd8f7, #a6f2b0, #f6d27a);
+  background-size: 300% 300%;
+  animation: welcomeShift 7s ease-in-out infinite alternate;
+}
+
+.welcomePack.shaking {
+  animation: shake 0.9s ease-in-out both;
+}
+
+@keyframes welcomeShift {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
 }

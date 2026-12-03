@@ -297,3 +297,72 @@
     transform: none;
   }
 }
+
+/* Ghosts: characters gone from the armory. Grey and a little see-through, whatever the faction. */
+.card[data-ghost] {
+  --deep: #23262b;
+  --mid: #5d636c;
+  --glow: #c9d6e3;
+  --trim: #b9c0c9;
+  --trim-dark: #4e545c;
+  --plate: #1b1d21;
+}
+
+.card[data-ghost] .art img:not(.cornerEmblem) {
+  filter: grayscale(1) brightness(1.15) contrast(0.9);
+  opacity: 0.75;
+}
+
+.card[data-ghost] .cornerEmblem {
+  filter: grayscale(1);
+}
+
+.ghostTag {
+  background: #c9d6e3 !important;
+  color: #1b1d21 !important;
+}
+
+
+/* Numbered copies (#1 to #5) are foil: a shifting rainbow trim and a holographic shimmer. */
+.card[data-foil] .frame {
+  background: linear-gradient(120deg, #f6d27a, #ef8fd2, #8fd8f7, #a6f2b0, #f6d27a, #ef8fd2);
+  background-size: 300% 300%;
+  animation: foilShift 7s ease-in-out infinite alternate;
+}
+
+.card[data-foil] .inner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 15%,
+    rgba(255, 120, 210, 0.2) 32%,
+    rgba(120, 220, 255, 0.22) 45%,
+    rgba(170, 255, 170, 0.2) 58%,
+    rgba(255, 230, 120, 0.18) 70%,
+    transparent 85%
+  );
+  background-size: 250% 250%;
+  mix-blend-mode: screen;
+  animation: foilShift 5s ease-in-out infinite alternate;
+}
+
+.foilTag {
+  background: linear-gradient(120deg, #f6d27a, #ef8fd2, #8fd8f7) !important;
+  color: #1b1d21 !important;
+}
+
+@keyframes foilShift {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card[data-foil] .frame,
+  .card[data-foil] .inner::before {
+    animation: none;
+  }
+}

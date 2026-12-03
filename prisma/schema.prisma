@@ -78,6 +78,7 @@ model Character {
   packOpenings   PackOpening[]
   listings       Listing[]
   offers         Offer[]
+  numbered       NumberedCard[]
 
   @@unique([region, slug])
   @@index([level])
@@ -117,6 +118,8 @@ model User {
   // Start of the UTC day of the last daily claim.
   lastClaimDay DateTime?       @db.Date
   packsOpened  Int             @default(0)
+  // Their own characters, waiting to be revealed as free "welcome packs" (character ids, in order).
+  welcomePacks Int[]           @default([])
   // Their own invite code, shared as /?ref=CODE.
   referralCode String          @unique
   referredById Int?
@@ -133,6 +136,7 @@ model User {
   purchases    Listing[]       @relation("Buyer")
   offers       Offer[]         @relation("Bidder")
   offersFilled Offer[]         @relation("OfferSeller")
+  numbered     NumberedCard[]
 }
 
 // A character in a player's collection. Duplicates stack in one slot.
@@ -212,6 +216,8 @@ model Listing {
   buyer       User?         @relation("Buyer", fields: [buyerId], references: [id], onDelete: SetNull)
   // What the seller received after the market fee.
   payout      Int?
+  // Set when the copy for sale is a numbered one (#1-#5).
+  serial      Int?
   createdAt   DateTime      @default(now())
   closedAt    DateTime?
 
@@ -238,4 +244,21 @@ model Offer {
 
   @@index([status, characterId, price])
   @@index([bidderId, status])
+}
+
+// The first copies of each character are numbered (#1 to #5) and foil. #1 is kept for the character's
+// own player and given when they join; #2 to #5 go to whoever pulls them from packs first.
+// A numbered copy is one of its holder's copies (it counts in CollectedCard.count).
+// userId is empty while the copy is listed on the market.
+model NumberedCard {
+  id          Int       @id @default(autoincrement())
+  characterId Int
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  serial      Int
+  userId      Int?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  obtainedAt  DateTime  @default(now())
+
+  @@unique([characterId, serial])
+  @@index([userId])
 }

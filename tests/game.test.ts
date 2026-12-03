@@ -100,3 +100,12 @@ describe("market fee", () => {
     expect(sellerPayout(1)).toBe(1);
   });
 });
+
+describe("numbered copies", () => {
+  it("hand out the smallest free number from #2, and none once all are taken", async () => {
+    const { nextPackSerial } = await import("../src/lib/game/numbered");
+    expect(nextPackSerial([])).toBe(2);
+    expect(nextPackSerial([1, 2, 4])).toBe(3);
+    expect(nextPackSerial([2, 3, 4, 5])).toBe(null);
+  });
+});

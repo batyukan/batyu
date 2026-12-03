@@ -1,5 +1,5 @@
 // Market actions:
-//   listings: { action: "list", characterId, price } | { action: "cancel", listingId } | { action: "buy", listingId }
+//   listings: { action: "list", characterId, price, serial? } | { action: "cancel", listingId } | { action: "buy", listingId }
 //   offers:   { action: "offer", characterId, price } | { action: "cancel-offer", offerId } | { action: "fill", offerId }
 
 import { NextResponse } from "next/server";
@@ -15,7 +15,8 @@ export async function POST(req: Request) {
   const num = (v: unknown) => (typeof v === "number" || typeof v === "string" ? Number(v) : NaN);
   try {
     if (body.action === "list") {
-      const listing = await listCard(prisma, user.id, num(body.characterId), num(body.price));
+      const serial = body.serial === undefined || body.serial === null || body.serial === "" ? undefined : num(body.serial);
+      const listing = await listCard(prisma, user.id, num(body.characterId), num(body.price), serial);
       return NextResponse.json({ ok: true, listingId: listing.id });
     }
     if (body.action === "cancel") {

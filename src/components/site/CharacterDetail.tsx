@@ -11,6 +11,7 @@ import styles from "./site.module.css";
 import { currentUser } from "../../lib/auth/currentUser";
 import { prisma } from "../../lib/db";
 import { loadTops } from "../../lib/game/pveServer";
+import { NUMBERED_COPIES } from "../../lib/game/rules";
 import { cardScore } from "../../lib/scoring/cardScore";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -22,7 +23,7 @@ export async function CharacterDetail({ id }: { id: number }) {
   if (!character) notFound();
 
   const now = Date.now();
-  const [weekAgo, monthAgo, first, copies, collectors, mine, tops, listings, lastSale, offers] = await Promise.all([
+  const [weekAgo, monthAgo, first, copies, collectors, mine, tops, listings, lastSale, offers, numbered] = await Promise.all([
     prisma.characterSnapshot.findFirst({ where: { characterId: id, day: { gte: new Date(now - 7 * DAY) } }, orderBy: { day: "asc" } }),
     prisma.characterSnapshot.findFirst({ where: { characterId: id, day: { gte: new Date(now - 30 * DAY) } }, orderBy: { day: "asc" } }),
     prisma.characterSnapshot.findFirst({ where: { characterId: id }, orderBy: { day: "asc" } }),
@@ -43,8 +44,15 @@ export async function CharacterDetail({ id }: { id: number }) {
       take: 20,
       include: { bidder: { select: { battletag: true } } },
     }),
+    prisma.numberedCard.findMany({
+      where: { characterId: id },
+      orderBy: { serial: "asc" },
+      include: { user: { select: { battletag: true } } },
+    }),
   ]);
   const owned = mine?.count ?? 0;
+  const mySerials = user ? numbered.filter((n) => n.userId === user.id).map((n) => n.serial) : [];
+  const plain = owned - mySerials.length;
   const name = (battletag: string) => battletag.split("#")[0];
 
   const stats = [
@@ -58,7 +66,33 @@ export async function CharacterDetail({ id }: { id: number }) {
   return (
       <div className={styles.characterPage}>
         <div>
-          <CharacterCard card={toCardData(character)} />
+          <CharacterCard card={toCardData(character, mySerials[0])} />
+          <section className={styles.numberedList}>
+            <h2 className={styles.panelTitle} style={{ fontSize: 15 }}>
+              Numbered foil copies
+            </h2>
+            <ol>
+              {Array.from({ length: NUMBERED_COPIES }, (_, i) => {
+                const n = numbered.find((x) => x.serial === i + 1);
+                return (
+                  <li key={i}>
+                    <span className={styles.serial}>#{i + 1}</span>
+                    {n ? (
+                      n.user ? (
+                        <span>{name(n.user.battletag)}</span>
+                      ) : (
+                        <span className={styles.muted}>On the market</span>
+                      )
+                    ) : i === 0 ? (
+                      <span className={styles.muted}>Kept for the character's player</span>
+                    ) : (
+                      <span className={styles.muted}>Not pulled yet</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
         </div>
         <div className={styles.characterInfo}>
           <h1 className={styles.title}>
@@ -71,6 +105,13 @@ export async function CharacterDetail({ id }: { id: number }) {
             {character.owner ? `Played by ${character.owner.battletag.split("#")[0]}, who has joined the site.` : ""}
           </p>
 
+          {character.missingSince && (
+            <div className={`${styles.notice} ${styles.ghostNotice}`} style={{ margin: 0 }}>
+              Ghost since <LocalTime iso={character.missingSince.toISOString()} />: this character is gone from the armory
+              (deleted, renamed or transferred). Its stats are frozen and it no longer drops from packs. Ghosts count a
+              bit less in PvE, but a team of 5 ghosts gets a set bonus.
+            </div>
+          )}
           <p className={styles.muted} style={{ marginTop: -8 }}>
             Stats from the armory, updated <LocalTime iso={character.updatedAt.toISOString()} withTime />.
           </p>
@@ -142,7 +183,9 @@ export async function CharacterDetail({ id }: { id: number }) {
               <ul className={styles.board} style={{ marginTop: 0 }}>
                 {listings.map((l) => (
                   <li key={`l${l.id}`} className={styles.boardRow}>
-                    <span className={styles.tagPill} style={{ marginLeft: 0 }}>For sale</span>
+                    <span className={`${styles.tagPill} ${l.serial ? styles.tagFoil : ""}`} style={{ marginLeft: 0 }}>
+                      {l.serial ? `Foil #${l.serial}` : "For sale"}
+                    </span>
                     <span className={styles.boardName}>{name(l.seller.battletag)}</span>
                     <span className={styles.price}>
                       <Coins silver={l.price} />
@@ -160,7 +203,7 @@ export async function CharacterDetail({ id }: { id: number }) {
                     <span className={styles.price}>
                       <Coins silver={o.price} />
                     </span>
-                    {user && o.bidderId !== user.id && owned > 0 && (
+                    {user && o.bidderId !== user.id && plain > 0 && (
                       <ListingButton action="fill" offerId={o.id} label="Sell to them" />
                     )}
                     {user && o.bidderId === user.id && (
@@ -178,7 +221,13 @@ export async function CharacterDetail({ id }: { id: number }) {
                     <h3 className={styles.panelTitle} style={{ fontSize: 15 }}>
                       Sell a copy (you have {owned})
                     </h3>
-                    <PriceForm mode="sell" characterId={id} suggested={listings[0]?.price ?? lastSale?.price ?? null} />
+                    <PriceForm
+                      mode="sell"
+                      characterId={id}
+                      suggested={listings[0]?.price ?? lastSale?.price ?? null}
+                      plain={plain}
+                      serials={mySerials}
+                    />
                   </>
                 )}
                 <h3 className={styles.panelTitle} style={{ fontSize: 15 }}>

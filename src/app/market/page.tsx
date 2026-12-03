@@ -221,6 +221,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<P
                   </small>
                 </span>
               </Link>
+              {l.serial && <span className={`${styles.tagPill} ${styles.tagFoil}`}>Foil #{l.serial}</span>}
               <img className={styles.boardFaction} src={FACTION_EMBLEM[c.faction]} alt={c.faction === "HORDE" ? "Horde" : "Alliance"} />
               <span className={styles.price}>
                 <Coins silver={l.price} />

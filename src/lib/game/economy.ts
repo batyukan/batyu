@@ -4,6 +4,7 @@
 import { randomInt } from "node:crypto";
 import type { Prisma, PrismaClient, Region } from "@prisma/client";
 import { NotFoundError } from "../blizzard/client";
+import { claimPackSerial, grantOwnerSerial } from "./numbered";
 import { syncCharacter } from "../characters";
 import type { AccountCharacter } from "../auth/battlenet";
 import {
@@ -66,7 +67,7 @@ export async function importAccountCharacters(
   region: Region,
   characters: AccountCharacter[],
 ): Promise<number> {
-  let granted = 0;
+  const granted: number[] = [];
   const list = [...characters].sort((a, b) => b.level - a.level).slice(0, MAX_ACCOUNT_CHARACTERS);
   for (const c of list) {
     let character = null;
@@ -83,17 +84,22 @@ export async function importAccountCharacters(
     }
     if (!character) continue;
     if (character.ownerId === userId) continue;
-    await db.$transaction([
-      db.character.update({ where: { id: character.id }, data: { ownerId: userId } }),
-      db.collectedCard.upsert({
-        where: { userId_characterId: { userId, characterId: character.id } },
-        create: { userId, characterId: character.id },
+    const characterId = character.id;
+    await db.$transaction(async (tx) => {
+      await tx.character.update({ where: { id: characterId }, data: { ownerId: userId } });
+      await tx.collectedCard.upsert({
+        where: { userId_characterId: { userId, characterId } },
+        create: { userId, characterId },
         update: { count: { increment: 1 } },
-      }),
-    ]);
-    granted++;
+      });
+      // The starter card is copy #1 of their own character.
+      await grantOwnerSerial(tx, userId, characterId);
+    });
+    granted.push(characterId);
   }
-  return granted;
+  // The cards are theirs already; welcome packs let them reveal them like a pack opening.
+  if (granted.length) await db.user.update({ where: { id: userId }, data: { welcomePacks: { push: granted } } });
+  return granted.length;
 }
 
 // Adds the daily silver if it hasn't been claimed today. Returns the new balance.
@@ -132,9 +138,10 @@ export async function openPack(db: PrismaClient, userId: number) {
       create: { userId, characterId: character.id },
       update: { count: { increment: 1 } },
     });
+    const serial = await claimPackSerial(tx, userId, character.id);
     await tx.packOpening.create({ data: { userId, characterId: character.id, cost: PACK_COST } });
     const { silver } = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { silver: true } });
-    return { character, copies: card.count, silver };
+    return { character, copies: card.count, serial, silver };
   });
 }
 
@@ -155,13 +162,43 @@ export async function resetCollection(db: PrismaClient, userId: number) {
   return db.$transaction(async (tx) => {
     await tx.collectedCard.deleteMany({ where: { userId } });
     await tx.packOpening.deleteMany({ where: { userId } });
+    // Their numbered copies, listed ones included, are freed for others to pull.
+    const listedNumbered = await tx.listing.findMany({
+      where: { sellerId: userId, status: "ACTIVE", serial: { not: null } },
+      select: { characterId: true, serial: true },
+    });
+    await tx.numberedCard.deleteMany({
+      where: { OR: [{ userId }, ...listedNumbered.map((l) => ({ characterId: l.characterId, serial: l.serial!, userId: null }))] },
+    });
     // Listed copies are part of the collection too.
     await tx.listing.updateMany({ where: { sellerId: userId, status: "ACTIVE" }, data: { status: "CANCELLED", closedAt: new Date() } });
     // Open offers keep their held silver; they stay open.
-    await tx.user.update({ where: { id: userId }, data: { packsOpened: 0 } });
-    const own = await tx.character.findMany({ where: { ownerId: userId }, select: { id: true } });
+    const own = await tx.character.findMany({ where: { ownerId: userId }, select: { id: true }, orderBy: { level: "desc" } });
+    await tx.user.update({ where: { id: userId }, data: { packsOpened: 0, welcomePacks: own.map((c) => c.id) } });
     if (own.length) await tx.collectedCard.createMany({ data: own.map((c) => ({ userId, characterId: c.id })) });
+    for (const c of own) await grantOwnerSerial(tx, userId, c.id);
     return own.length;
+  });
+}
+
+// Reveals the next welcome pack: one of the player's own characters, already in their collection.
+export async function openWelcomePack(db: PrismaClient, userId: number) {
+  return db.$transaction(async (tx) => {
+    const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { welcomePacks: true, silver: true } });
+    const [characterId, ...rest] = user.welcomePacks;
+    if (characterId === undefined) throw new GameError("You've opened all your welcome packs.");
+    // Only if nothing else opened one meanwhile, so a double click can't reveal the same pack twice.
+    const { count } = await tx.user.updateMany({
+      where: { id: userId, welcomePacks: { equals: user.welcomePacks } },
+      data: { welcomePacks: rest },
+    });
+    if (!count) throw new GameError("That pack was just opened. Try the next one.");
+    const character = await tx.character.findUniqueOrThrow({ where: { id: characterId } });
+    const [card, numbered] = await Promise.all([
+      tx.collectedCard.findUnique({ where: { userId_characterId: { userId, characterId } } }),
+      tx.numberedCard.findFirst({ where: { userId, characterId }, orderBy: { serial: "asc" } }),
+    ]);
+    return { character, copies: card?.count ?? 1, serial: numbered?.serial ?? null, silver: user.silver };
   });
 }
 
