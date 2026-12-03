@@ -45,7 +45,7 @@ const QUALITY: Record<string, number> = {
 
 const TWO_HAND = new Set(["TWOHWEAPON", "RANGED", "RANGEDRIGHT"]);
 
-export function itemScore(item: EquippedItem, isHunter = false): number {
+export function itemScore(item: EquippedItem): number {
   const slot = item.slot.type;
   let mod = SLOT_MOD[slot];
   if (mod === undefined) return 0; // shirt, tabard, ammo
@@ -60,19 +60,17 @@ export function itemScore(item: EquippedItem, isHunter = false): number {
     quality = 2;
   }
   if (slot === "MAIN_HAND" && TWO_HAND.has(item.inventory_type?.type ?? "")) mod = 2;
-  // Hunters lean on their ranged weapon, not melee.
-  if (isHunter) {
-    if (slot === "MAIN_HAND" || slot === "OFF_HAND") mod *= 0.3164;
-    if (slot === "RANGED") mod = 5.3224;
-  }
+  // The old GearScore addon gave hunters a ranged-weapon boost (×5.3 on the bow, ×0.32 on melee).
+  // WoW Forever's own numbers don't use it, and it pushed hunters ~250 too high, so every class
+  // is scored the same way.
   const [a, b] = FORMULA[quality];
   const score = ((ilvl - a) / b) * mod * 1.8618 * scale;
   return Math.max(0, Math.floor(score));
 }
 
-export function gearScore(items: EquippedItem[], className: string): number {
-  const hunter = className === "Hunter";
-  return items.reduce((sum, item) => sum + itemScore(item, hunter), 0);
+// className is kept for callers; the score no longer depends on it.
+export function gearScore(items: EquippedItem[], _className?: string): number {
+  return items.reduce((sum, item) => sum + itemScore(item), 0);
 }
 
 // Average item level over the slots that count, the way the game shows it.

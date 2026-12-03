@@ -47,8 +47,9 @@ describe("gear score", () => {
     expect(itemScore(item("SHIRT", "COMMON", 1))).toBe(0);
   });
 
-  it("weights a hunter's ranged weapon heavily", () => {
-    expect(itemScore(item("RANGED", "EPIC", 76), true)).toBeGreaterThan(itemScore(item("RANGED", "EPIC", 76)));
+  it("scores hunters like every other class", () => {
+    const gear = [item("MAIN_HAND", "EPIC", 70, "TWOHWEAPON"), item("RANGED", "EPIC", 70)];
+    expect(gearScore(gear, "Hunter")).toBe(gearScore(gear, "Warrior"));
   });
 
   it("lands a full raid set in the 700-800 range", () => {
