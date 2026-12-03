@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { toCardData } from "../../components/card/card";
 import { CharacterCard } from "../../components/card/CharacterCard";
+import { LocalTime } from "../../components/site/LocalTime";
 import styles from "../../components/site/site.module.css";
 import { currentUser } from "../../lib/auth/currentUser";
 import { prisma } from "../../lib/db";
@@ -87,6 +88,9 @@ export default async function Collection({ searchParams }: { searchParams: Promi
                   </span>
                 )}
                 <CharacterCard card={toCardData(c.character)} />
+                <span className={styles.obtained}>
+                  First obtained <LocalTime iso={c.firstObtainedAt.toISOString()} />
+                </span>
               </Link>
             ))}
           </div>

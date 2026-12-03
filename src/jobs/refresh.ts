@@ -47,6 +47,14 @@ async function main() {
     });
   }
 
+  // Shown in the site footer as "Card data updated".
+  const finished = new Date().toISOString();
+  await prisma.setting.upsert({
+    where: { key: "data.refreshedAt" },
+    create: { key: "data.refreshedAt", value: finished },
+    update: { value: finished },
+  });
+
   console.log(`Refreshed ${characters.length} characters`, counts, "tops", top._max);
 }
 

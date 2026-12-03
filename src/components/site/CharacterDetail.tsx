@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { toCardData } from "../card/card";
 import { CharacterCard } from "../card/CharacterCard";
 import { Coins } from "./Coins";
+import { LocalTime } from "./LocalTime";
 import { ListingButton, PriceForm } from "./MarketControls";
 import styles from "./site.module.css";
 import { currentUser } from "../../lib/auth/currentUser";
@@ -70,6 +71,9 @@ export async function CharacterDetail({ id }: { id: number }) {
             {character.owner ? `Played by ${character.owner.battletag.split("#")[0]}, who has joined the site.` : ""}
           </p>
 
+          <p className={styles.muted} style={{ marginTop: -8 }}>
+            Stats from the armory, updated <LocalTime iso={character.updatedAt.toISOString()} withTime />.
+          </p>
           <table className={styles.statTable}>
             <thead>
               <tr>
@@ -110,6 +114,14 @@ export async function CharacterDetail({ id }: { id: number }) {
               <div className={styles.stat}>
                 <strong>{mine?.count ?? 0}</strong>
                 <span>in your collection</span>
+              </div>
+            )}
+            {mine && (
+              <div className={styles.stat}>
+                <strong>
+                  <LocalTime iso={mine.firstObtainedAt.toISOString()} />
+                </strong>
+                <span>first obtained</span>
               </div>
             )}
           </div>
