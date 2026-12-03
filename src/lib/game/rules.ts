@@ -41,6 +41,13 @@ export function isAdmin(battletag: string, env = process.env.ADMIN_BATTLETAGS) {
 // Days are UTC days, so the daily claim resets at the same moment for everyone.
 export const utcDay = (d = new Date()) => new Date(d.toISOString().slice(0, 10));
 
+// Monday 00:00 UTC of the week: weekly things (dungeon lockouts, conquest pledges) reset then.
+export const weekStart = (d = new Date()) => {
+  const day = utcDay(d);
+  const sinceMonday = (day.getUTCDay() + 6) % 7;
+  return new Date(day.getTime() - sinceMonday * 24 * 60 * 60 * 1000);
+};
+
 export const canClaim = (lastClaimDay: Date | null, now = new Date()) =>
   !lastClaimDay || lastClaimDay.getTime() < utcDay(now).getTime();
 

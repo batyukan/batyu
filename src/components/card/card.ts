@@ -18,6 +18,8 @@ export type CardData = {
   region: string;
   // The small avatar URL stored by the data pipeline (Blizzard's render server).
   portraitUrl: string | null;
+  // Party role from the armory (null = unknown, fights as damage).
+  role?: "TANK" | "HEALER" | "DPS" | null;
   // Gone from the armory (deleted, renamed or transferred): the card becomes a grey ghost.
   ghost?: boolean;
   // A numbered copy (#1 to #5): shown as a foil card with its number.
@@ -81,6 +83,7 @@ export function toCardData(c: {
   region: string;
   portraitUrl: string | null;
   missingSince?: Date | null;
+  role?: "TANK" | "HEALER" | "DPS" | null;
 }, serial?: number | null): CardData {
   return {
     name: c.name,
@@ -95,6 +98,7 @@ export function toCardData(c: {
     ruleset: c.ruleset,
     region: c.region,
     portraitUrl: c.portraitUrl,
+    role: c.role ?? null,
     ghost: !!c.missingSince,
     ...(serial ? { serial } : {}),
   };

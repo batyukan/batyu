@@ -366,3 +366,30 @@
     animation: none;
   }
 }
+
+
+/* Party role badge under the level: a round icon with a gold ring. */
+.role {
+  position: absolute;
+  top: 3.55em;
+  left: 0.68em;
+  width: 2.45em;
+  height: 2.45em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 0.16em solid #d8b45a;
+  box-shadow: 0 0 0 0.08em #1a1208, 0 0.12em 0.3em rgba(0, 0, 0, 0.55), inset 0 0.15em 0.3em rgba(255, 255, 255, 0.25);
+}
+
+.role svg {
+  width: 68%;
+  height: 68%;
+  filter: drop-shadow(0 0.05em 0.08em rgba(0, 0, 0, 0.6));
+}
+
+.role[data-role="TANK"] { background: radial-gradient(circle at 40% 35%, #3f6fd0, #142c6b 75%); }
+.role[data-role="HEALER"] { background: radial-gradient(circle at 40% 35%, #2fae7a, #0d4a36 75%); }
+.role[data-role="DPS"] { background: radial-gradient(circle at 40% 35%, #c83a32, #5a0f0f 75%); }
+
+.card[data-ghost] .role { filter: grayscale(1); }

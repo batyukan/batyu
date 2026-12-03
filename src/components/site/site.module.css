@@ -1544,3 +1544,139 @@ a.cardSlot {
     display: none;
   }
 }
+
+/* PvE bonuses and resting cards */
+
+.bonusList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.bonus {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #f6e2b0;
+  background: rgba(232, 169, 58, 0.14);
+  border: 1px solid rgba(232, 169, 58, 0.35);
+}
+
+.resting {
+  cursor: not-allowed;
+  filter: grayscale(0.8) brightness(0.55);
+}
+
+.pveTabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.pveTabs .toolbar {
+  margin: 0;
+}
+
+/* Conquest */
+
+.allianceButton {
+  background: linear-gradient(180deg, #3d74c9, #1f4b91);
+  color: #fff;
+}
+
+.hordeButton {
+  background: linear-gradient(180deg, #c33b2a, #7e1d12);
+  color: #fff;
+}
+
+.sendBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sendList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 6px;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.sendList label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.sendList input {
+  grid-row: span 2;
+}
+
+.sendList small {
+  grid-column: 2;
+}
+
+.sendList b {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  color: #f0d9a8;
+}
+
+.capitalGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 12px 0 24px;
+}
+
+.capital {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  display: grid;
+  gap: 8px;
+}
+
+.capital[data-faction="ALLIANCE"] {
+  border-color: rgba(61, 116, 201, 0.5);
+}
+
+.capital[data-faction="HORDE"] {
+  border-color: rgba(195, 59, 42, 0.5);
+}
+
+.siegeBar {
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.siegeBar span:first-child {
+  background: #e8a93a;
+}
+
+.siegeBar span:last-child {
+  background: #8aa0b8;
+}

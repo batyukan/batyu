@@ -58,6 +58,7 @@ export function CharacterCard({ card, size = 16 }: Props) {
               <span className={styles.levelLabel}>LVL</span>
             </span>
           </div>
+          <RoleBadge role={card.role ?? "DPS"} />
           <img className={styles.cornerEmblem} src={FACTION_EMBLEM[card.faction]} alt={FACTION_LABEL[card.faction]} />
           <div className={styles.tags}>
             {card.serial && (
@@ -93,5 +94,36 @@ export function CharacterCard({ card, size = 16 }: Props) {
       </div>
       </div>
     </article>
+  );
+}
+
+const ROLE_NAME = { TANK: "Tank", HEALER: "Healer", DPS: "Damage" } as const;
+
+// A round role icon under the level: blue shield, green cross, red sword.
+function RoleBadge({ role }: { role: keyof typeof ROLE_NAME }) {
+  return (
+    <div className={styles.role} data-role={role} title={ROLE_NAME[role]} role="img" aria-label={ROLE_NAME[role]}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {role === "TANK" && (
+          <path d="M12 2.5 4.5 5.2v6.1c0 4.6 3.1 8.6 7.5 10.2 4.4-1.6 7.5-5.6 7.5-10.2V5.2L12 2.5Z" fill="url(#roleSilver)" stroke="#2b3240" strokeWidth="1" />
+        )}
+        {role === "HEALER" && (
+          <path d="M9.2 3h5.6v6.2H21v5.6h-6.2V21H9.2v-6.2H3V9.2h6.2V3Z" fill="#fbf3cf" stroke="#3c5a2a" strokeWidth="1" />
+        )}
+        {role === "DPS" && (
+          <g stroke="#2b1a1a" strokeWidth="0.9" strokeLinejoin="round">
+            <path d="M21 3 20.4 6.6 11.2 15.8 8.2 12.8 17.4 3.6Z" fill="url(#roleSilver)" />
+            <path d="M5.4 11.6 12.4 18.6 10.8 20.2 3.8 13.2Z" fill="#e0b84f" />
+            <path d="M8.6 16.8 4.6 20.8 3.2 19.4 7.2 15.4Z" fill="#8a5530" />
+          </g>
+        )}
+        <defs>
+          <linearGradient id="roleSilver" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#f4f6fa" />
+            <stop offset="1" stopColor="#8d97a8" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
   );
 }

@@ -1,53 +1,56 @@
-// PvE: every zone of the map is a set of 10 fights. A 5-card team beats a fight when its team score
-// reaches the fight's target. Zones only accept characters inside their level range, so early zones
-// need low-level cards. Wins pay a little silver, once per fight, so the content is finite.
-// Everything here is plain data and maths, shared by the server and the team picker in the browser.
+// PvE scoring, shared by the server and the team picker in the browser. Three kinds of content use it:
+// leveling zones (10 fights each, native races get a bonus), dungeons (a few bosses, weekly lockout,
+// see dungeons.ts) and conquest (see conquest.ts). A 5-card team beats a fight when its team score
+// reaches the fight's target. Each card can fight once a day (see pveServer.ts).
+// Everything here is plain data and maths.
 
 import { cardScore, type CardStats, type ScaleTops, type Weights } from "../scoring/cardScore";
 
 export const TEAM_SIZE = 5;
 export const FIGHTS_PER_ZONE = 10;
 
+// natives: the races at home in the zone; each card of those races counts NATIVE_TIMES.
 // Haunted zones give an all-ghost team a bigger set bonus.
-export type Zone = { id: string; name: string; min: number; max: number; haunted?: boolean };
+export type Zone = { id: string; name: string; min: number; max: number; natives: string[]; haunted?: boolean };
 
 // Classic zones from level 10 up (packs only hold characters at level 10 or above).
 export const ZONES: Zone[] = [
-  { id: "westfall", name: "Westfall", min: 10, max: 20 },
-  { id: "the-barrens", name: "The Barrens", min: 10, max: 25 },
-  { id: "loch-modan", name: "Loch Modan", min: 10, max: 20 },
-  { id: "silverpine-forest", name: "Silverpine Forest", min: 10, max: 20, haunted: true },
-  { id: "darkshore", name: "Darkshore", min: 10, max: 20 },
-  { id: "redridge-mountains", name: "Redridge Mountains", min: 15, max: 25 },
-  { id: "stonetalon-mountains", name: "Stonetalon Mountains", min: 15, max: 27 },
-  { id: "ashenvale", name: "Ashenvale", min: 18, max: 30 },
-  { id: "duskwood", name: "Duskwood", min: 18, max: 30, haunted: true },
-  { id: "wetlands", name: "Wetlands", min: 20, max: 30 },
-  { id: "hillsbrad-foothills", name: "Hillsbrad Foothills", min: 20, max: 30 },
-  { id: "thousand-needles", name: "Thousand Needles", min: 25, max: 35 },
-  { id: "alterac-mountains", name: "Alterac Mountains", min: 30, max: 40 },
-  { id: "arathi-highlands", name: "Arathi Highlands", min: 30, max: 40 },
-  { id: "desolace", name: "Desolace", min: 30, max: 40 },
-  { id: "stranglethorn-vale", name: "Stranglethorn Vale", min: 30, max: 45 },
-  { id: "dustwallow-marsh", name: "Dustwallow Marsh", min: 35, max: 45 },
-  { id: "badlands", name: "Badlands", min: 35, max: 45 },
-  { id: "swamp-of-sorrows", name: "Swamp of Sorrows", min: 35, max: 45 },
-  { id: "feralas", name: "Feralas", min: 40, max: 50 },
-  { id: "tanaris", name: "Tanaris", min: 40, max: 50 },
-  { id: "the-hinterlands", name: "The Hinterlands", min: 40, max: 50 },
-  { id: "searing-gorge", name: "Searing Gorge", min: 43, max: 50 },
-  { id: "azshara", name: "Azshara", min: 45, max: 55 },
-  { id: "felwood", name: "Felwood", min: 48, max: 55, haunted: true },
-  { id: "ungoro-crater", name: "Un'Goro Crater", min: 48, max: 55 },
-  { id: "blasted-lands", name: "Blasted Lands", min: 45, max: 55 },
-  { id: "burning-steppes", name: "Burning Steppes", min: 50, max: 58 },
-  { id: "western-plaguelands", name: "Western Plaguelands", min: 51, max: 58, haunted: true },
-  { id: "eastern-plaguelands", name: "Eastern Plaguelands", min: 53, max: 60, haunted: true },
-  { id: "winterspring", name: "Winterspring", min: 55, max: 60 },
-  { id: "silithus", name: "Silithus", min: 55, max: 60 },
+  { id: "westfall", name: "Westfall", min: 10, max: 20, natives: ["Human"] },
+  { id: "the-barrens", name: "The Barrens", min: 10, max: 25, natives: ["Orc", "Troll", "Tauren"] },
+  { id: "loch-modan", name: "Loch Modan", min: 10, max: 20, natives: ["Dwarf", "Gnome"] },
+  { id: "silverpine-forest", name: "Silverpine Forest", min: 10, max: 20, natives: ["Undead"], haunted: true },
+  { id: "darkshore", name: "Darkshore", min: 10, max: 20, natives: ["Night Elf"] },
+  { id: "redridge-mountains", name: "Redridge Mountains", min: 15, max: 25, natives: ["Human"] },
+  { id: "stonetalon-mountains", name: "Stonetalon Mountains", min: 15, max: 27, natives: ["Tauren", "Night Elf"] },
+  { id: "ashenvale", name: "Ashenvale", min: 18, max: 30, natives: ["Night Elf", "Orc"] },
+  { id: "duskwood", name: "Duskwood", min: 18, max: 30, natives: ["Human"], haunted: true },
+  { id: "wetlands", name: "Wetlands", min: 20, max: 30, natives: ["Dwarf"] },
+  { id: "hillsbrad-foothills", name: "Hillsbrad Foothills", min: 20, max: 30, natives: ["Human", "Undead"] },
+  { id: "thousand-needles", name: "Thousand Needles", min: 25, max: 35, natives: ["Tauren"] },
+  { id: "alterac-mountains", name: "Alterac Mountains", min: 30, max: 40, natives: ["Human"] },
+  { id: "arathi-highlands", name: "Arathi Highlands", min: 30, max: 40, natives: ["Human", "Orc"] },
+  { id: "desolace", name: "Desolace", min: 30, max: 40, natives: ["Tauren", "Night Elf"] },
+  { id: "stranglethorn-vale", name: "Stranglethorn Vale", min: 30, max: 45, natives: ["Troll"] },
+  { id: "dustwallow-marsh", name: "Dustwallow Marsh", min: 35, max: 45, natives: ["Human", "Orc"] },
+  { id: "badlands", name: "Badlands", min: 35, max: 45, natives: ["Orc", "Dwarf"] },
+  { id: "swamp-of-sorrows", name: "Swamp of Sorrows", min: 35, max: 45, natives: ["Orc", "Troll"] },
+  { id: "feralas", name: "Feralas", min: 40, max: 50, natives: ["Night Elf", "Tauren"] },
+  { id: "tanaris", name: "Tanaris", min: 40, max: 50, natives: ["Gnome", "Troll"] },
+  { id: "the-hinterlands", name: "The Hinterlands", min: 40, max: 50, natives: ["Dwarf", "Troll"] },
+  { id: "searing-gorge", name: "Searing Gorge", min: 43, max: 50, natives: ["Dwarf"] },
+  { id: "azshara", name: "Azshara", min: 45, max: 55, natives: ["Night Elf"] },
+  { id: "felwood", name: "Felwood", min: 48, max: 55, natives: ["Night Elf"], haunted: true },
+  { id: "ungoro-crater", name: "Un'Goro Crater", min: 48, max: 55, natives: ["Gnome", "Tauren"] },
+  { id: "blasted-lands", name: "Blasted Lands", min: 45, max: 55, natives: ["Human", "Orc"] },
+  { id: "burning-steppes", name: "Burning Steppes", min: 50, max: 58, natives: ["Orc", "Dwarf"] },
+  { id: "western-plaguelands", name: "Western Plaguelands", min: 51, max: 58, natives: ["Undead", "Human"], haunted: true },
+  { id: "eastern-plaguelands", name: "Eastern Plaguelands", min: 53, max: 60, natives: ["Undead"], haunted: true },
+  { id: "winterspring", name: "Winterspring", min: 55, max: 60, natives: ["Night Elf"] },
+  { id: "silithus", name: "Silithus", min: 55, max: 60, natives: ["Night Elf", "Troll"] },
 ];
 
 export const zoneById = (id: string) => ZONES.find((z) => z.id === id);
+
 
 // ---- Rewards (in silver) ----
 
@@ -55,7 +58,7 @@ export const zoneById = (id: string) => ZONES.find((z) => z.id === id);
 export const fightReward = (zone: Zone) => Math.ceil(zone.max / 4);
 export const ZONE_CLEAR_BONUS = 50;
 
-// ---- Synergies, from the plan. Tune here. ----
+// ---- Bonuses. Tune here. ----
 
 export const SYNERGY = {
   // 3 DPS, 1 tank, 1 healer, from each character's active spec.
@@ -72,59 +75,83 @@ export const SYNERGY = {
   ghostSetHaunted: 2,
 };
 
-// ---- Fight rules ----
+// Each card of a race at home in the zone counts this much more.
+export const NATIVE_TIMES = 1.5;
+
+// ---- Fights ----
+
+export type Role = "TANK" | "HEALER";
 
 export type Rule =
   | { kind: "none" }
   | { kind: "weight"; stat: keyof Weights; times: number }
-  | { kind: "class"; className: string; times: number }
-  | { kind: "needs"; role: "TANK" | "HEALER" }
-  | { kind: "boss" };
+  | { kind: "class"; classNames: string[]; times: number };
 
-export type Fight = { zone: Zone; number: number; target: number; rule: Rule };
+// A fight anywhere: its target, its bonus rule, the roles it needs, and the races at home there.
+export type Fight = {
+  number: number;
+  name: string;
+  target: number;
+  rule: Rule;
+  needs: Role[];
+  natives: string[];
+  haunted: boolean;
+};
 
 const CLASSES = ["Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior"];
 
 // A small, stable hash so each zone's fights are the same for everyone, every time.
-function hash(s: string) {
+export function hash(s: string) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
 }
 
-export function ruleFor(zone: Zone, number: number): Rule {
-  if (number === FIGHTS_PER_ZONE) return { kind: "boss" };
-  if (number === 1) return { kind: "none" };
+// Zone fights: 1 has no rules, 10 is the boss (needs a tank and a healer), and the rest get one
+// stable random twist: a stat or a class counts double, or a tank or healer is needed.
+export function zoneFightSetup(zone: Zone, number: number): { rule: Rule; needs: Role[] } {
+  if (number === FIGHTS_PER_ZONE) return { rule: { kind: "none" }, needs: ["TANK", "HEALER"] };
+  if (number === 1) return { rule: { kind: "none" }, needs: [] };
   const h = hash(`${zone.id}:${number}`);
   switch (h % 6) {
     case 0:
-      return { kind: "weight", stat: "gear", times: 2 };
+      return { rule: { kind: "weight", stat: "gear", times: 2 }, needs: [] };
     case 1:
-      return { kind: "weight", stat: "hk", times: 2 };
+      return { rule: { kind: "weight", stat: "hk", times: 2 }, needs: [] };
     case 2:
-      return { kind: "weight", stat: "level", times: 2 };
+      return { rule: { kind: "weight", stat: "level", times: 2 }, needs: [] };
     case 3:
-      return { kind: "class", className: CLASSES[(h >>> 3) % CLASSES.length], times: 2 };
+      return { rule: { kind: "class", classNames: [CLASSES[(h >>> 3) % CLASSES.length]], times: 2 }, needs: [] };
     case 4:
-      return { kind: "needs", role: (h >>> 3) % 2 ? "TANK" : "HEALER" };
+      return { rule: { kind: "none" }, needs: [(h >>> 3) % 2 ? "TANK" : "HEALER"] };
     default:
-      return { kind: "none" };
+      return { rule: { kind: "none" }, needs: [] };
   }
 }
 
-export function ruleLabel(rule: Rule): string {
+const plural = (c: string) => `${c}s`;
+const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+export function ruleLabel(rule: Rule): string | null {
   switch (rule.kind) {
     case "none":
-      return "No special rules";
+      return null;
     case "weight":
-      return `${{ gear: "Gear", hk: "Honorable kills", level: "Level" }[rule.stat]} count ${rule.times}×`;
+      return `${{ gear: "Gear", hk: "Honorable kills", level: "Level" }[rule.stat]} counts ${rule.times}×`;
     case "class":
-      return `${rule.className}s count ${rule.times}×`;
-    case "needs":
-      return `Needs a ${rule.role === "TANK" ? "tank" : "healer"}`;
-    case "boss":
-      return "Boss: needs a tank and a healer";
+      return `${list(rule.classNames.map(plural))} count ${rule.times}×`;
   }
+}
+
+// Everything that changes a fight's score, as short lines for the page: shown before you fight.
+export function fightBonuses(fight: Fight): string[] {
+  const out: string[] = [];
+  const rule = ruleLabel(fight.rule);
+  if (rule) out.push(rule);
+  if (fight.natives.length) out.push(`Native ${list(fight.natives)} ×${NATIVE_TIMES}`);
+  if (fight.needs.length) out.push(`Needs ${list(fight.needs.map((r) => (r === "TANK" ? "a tank" : "a healer")))}`);
+  if (fight.haunted) out.push(`Haunted: 5 ghosts ×${SYNERGY.ghostSetHaunted}`);
+  return out;
 }
 
 // Fight 1 asks about what five ordinary cards from the middle of the zone score with no synergies.
@@ -138,10 +165,12 @@ export function targetFor(zone: Zone, number: number) {
 }
 
 export const fightFor = (zone: Zone, number: number): Fight => ({
-  zone,
   number,
+  name: number === FIGHTS_PER_ZONE ? "Boss" : `Fight ${number}`,
   target: targetFor(zone, number),
-  rule: ruleFor(zone, number),
+  ...zoneFightSetup(zone, number),
+  natives: zone.natives,
+  haunted: !!zone.haunted,
 });
 
 // ---- Team score ----
@@ -149,6 +178,7 @@ export const fightFor = (zone: Zone, number: number): Fight => ({
 export type TeamCard = CardStats & {
   id: number;
   className: string;
+  race: string;
   role: "TANK" | "HEALER" | "DPS" | null;
   faction: "ALLIANCE" | "HORDE";
   ruleset: string;
@@ -156,13 +186,16 @@ export type TeamCard = CardStats & {
   ghost?: boolean;
 };
 
-export const eligible = (zone: Zone, card: Pick<TeamCard, "level">) => card.level >= zone.min && card.level <= zone.max;
+export const eligible = (range: { min: number; max: number }, card: Pick<TeamCard, "level">) =>
+  card.level >= range.min && card.level <= range.max;
 
-export function cardPoints(card: TeamCard, rule: Rule, tops: ScaleTops) {
+export function cardPoints(card: TeamCard, fight: Pick<Fight, "rule" | "natives">, tops: ScaleTops) {
+  const { rule } = fight;
   const weights: Weights = { level: 1, gear: 1, hk: 1 };
   if (rule.kind === "weight") weights[rule.stat] = rule.times;
-  const classTimes = rule.kind === "class" && rule.className === card.className ? rule.times : 1;
-  return cardScore(card, tops, weights) * classTimes * (card.ghost ? SYNERGY.ghostCard : 1);
+  const classTimes = rule.kind === "class" && rule.classNames.includes(card.className) ? rule.times : 1;
+  const native = fight.natives.includes(card.race) ? NATIVE_TIMES : 1;
+  return cardScore(card, tops, weights) * classTimes * native * (card.ghost ? SYNERGY.ghostCard : 1);
 }
 
 export type TeamResult = {
@@ -173,7 +206,7 @@ export type TeamResult = {
 };
 
 export function teamScore(cards: TeamCard[], fight: Fight, tops: ScaleTops): TeamResult {
-  const base = cards.reduce((sum, c) => sum + cardPoints(c, fight.rule, tops), 0);
+  const base = cards.reduce((sum, c) => sum + cardPoints(c, fight, tops), 0);
   const synergies: TeamResult["synergies"] = [];
   const missing: string[] = [];
   const full = cards.length === TEAM_SIZE;
@@ -189,15 +222,14 @@ export function teamScore(cards: TeamCard[], fight: Fight, tops: ScaleTops): Tea
       synergies.push({ label: "5 different classes", times: SYNERGY.allDifferentClasses });
     if (cards.every((c) => c.ghost))
       synergies.push(
-        fight.zone.haunted
-          ? { label: "Ghost party (haunted zone)", times: SYNERGY.ghostSetHaunted }
+        fight.haunted
+          ? { label: "Ghost party (haunted)", times: SYNERGY.ghostSetHaunted }
           : { label: "Ghost party", times: SYNERGY.ghostSet },
       );
   }
   if (new Set(cards.map((c) => c.faction)).size > 1) synergies.push({ label: "Mixed factions", times: SYNERGY.mixedFaction });
 
-  const needs = fight.rule.kind === "boss" ? (["TANK", "HEALER"] as const) : fight.rule.kind === "needs" ? [fight.rule.role] : [];
-  for (const role of needs) {
+  for (const role of fight.needs) {
     if (!cards.some((c) => c.role === role)) missing.push(role === "TANK" ? "a tank" : "a healer");
   }
   if (!full) missing.unshift(`${TEAM_SIZE - cards.length} more ${TEAM_SIZE - cards.length === 1 ? "card" : "cards"}`);

@@ -2,6 +2,7 @@
 // top values that card scores are scaled against.
 // Run with: npm run refresh
 
+import { resolveBattles } from "../lib/game/conquest";
 import { settleEnded } from "../lib/game/market";
 import { prisma } from "../lib/db";
 import { syncCharacter } from "../lib/characters";
@@ -59,6 +60,7 @@ async function main() {
   // Close any auctions and listings that ran out of time while nobody was on the site.
   let settled = 0;
   for (let n; (n = await settleEnded(prisma)) > 0; ) settled += n;
+  await resolveBattles(prisma);
 
   console.log(`Refreshed ${characters.length} characters`, counts, "tops", top._max, `settled ${settled} listings`);
 }
