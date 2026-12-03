@@ -155,6 +155,9 @@ export async function resetCollection(db: PrismaClient, userId: number) {
   return db.$transaction(async (tx) => {
     await tx.collectedCard.deleteMany({ where: { userId } });
     await tx.packOpening.deleteMany({ where: { userId } });
+    // Listed copies are part of the collection too.
+    await tx.listing.updateMany({ where: { sellerId: userId, status: "ACTIVE" }, data: { status: "CANCELLED", closedAt: new Date() } });
+    // Open offers keep their held silver; they stay open.
     await tx.user.update({ where: { id: userId }, data: { packsOpened: 0 } });
     const own = await tx.character.findMany({ where: { ownerId: userId }, select: { id: true } });
     if (own.length) await tx.collectedCard.createMany({ data: own.map((c) => ({ userId, characterId: c.id })) });

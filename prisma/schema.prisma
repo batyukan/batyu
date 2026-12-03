@@ -76,6 +76,8 @@ model Character {
   owner          User?               @relation("OwnedCharacters", fields: [ownerId], references: [id], onDelete: SetNull)
   collected      CollectedCard[]
   packOpenings   PackOpening[]
+  listings       Listing[]
+  offers         Offer[]
 
   @@unique([region, slug])
   @@index([level])
@@ -127,6 +129,10 @@ model User {
   packOpenings PackOpening[]
   pveProgress  PveProgress[]
   pveAttempts  PveAttempt[]
+  listings     Listing[]       @relation("Seller")
+  purchases    Listing[]       @relation("Buyer")
+  offers       Offer[]         @relation("Bidder")
+  offersFilled Offer[]         @relation("OfferSeller")
 }
 
 // A character in a player's collection. Duplicates stack in one slot.
@@ -183,4 +189,53 @@ model PveAttempt {
   createdAt    DateTime @default(now())
 
   @@index([userId, zone])
+}
+
+enum ListingStatus {
+  ACTIVE
+  SOLD
+  CANCELLED
+}
+
+// A card for sale on the market. Listing takes one copy out of the seller's collection until
+// it sells (the buyer gets it) or is cancelled (the seller gets it back).
+model Listing {
+  id          Int           @id @default(autoincrement())
+  sellerId    Int
+  seller      User          @relation("Seller", fields: [sellerId], references: [id], onDelete: Cascade)
+  characterId Int
+  character   Character     @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  // In silver (100 silver = 1 gold).
+  price       Int
+  status      ListingStatus @default(ACTIVE)
+  buyerId     Int?
+  buyer       User?         @relation("Buyer", fields: [buyerId], references: [id], onDelete: SetNull)
+  // What the seller received after the market fee.
+  payout      Int?
+  createdAt   DateTime      @default(now())
+  closedAt    DateTime?
+
+  @@index([status, characterId, price])
+  @@index([sellerId, status])
+}
+
+// A bid: a player offers a price for a character's card. The silver is held when the offer is made.
+// Anyone with a copy can sell into it (status SOLD), or the bidder cancels and gets the silver back.
+model Offer {
+  id          Int           @id @default(autoincrement())
+  bidderId    Int
+  bidder      User          @relation("Bidder", fields: [bidderId], references: [id], onDelete: Cascade)
+  characterId Int
+  character   Character     @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  // In silver.
+  price       Int
+  status      ListingStatus @default(ACTIVE)
+  sellerId    Int?
+  seller      User?         @relation("OfferSeller", fields: [sellerId], references: [id], onDelete: SetNull)
+  payout      Int?
+  createdAt   DateTime      @default(now())
+  closedAt    DateTime?
+
+  @@index([status, characterId, price])
+  @@index([bidderId, status])
 }
