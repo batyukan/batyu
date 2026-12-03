@@ -116,7 +116,22 @@ export async function claimDailySilver(db: PrismaClient, userId: number, now = n
 
 const packPool: Prisma.CharacterWhereInput = { missingSince: null, level: { gte: PACK_MIN_LEVEL } };
 
-// Takes PACK_COST silver and gives one random tracked character. Duplicates stack.
+// Gives one random tracked character from the pack pool (and a numbered copy if one is still free).
+// Duplicates stack. Used by packs and by dungeon loot.
+export async function grantRandomCard(tx: Prisma.TransactionClient, userId: number) {
+  const size = await tx.character.count({ where: packPool });
+  if (!size) throw new GameError("There are no characters to draw yet.");
+  const character = await tx.character.findFirstOrThrow({ where: packPool, orderBy: { id: "asc" }, skip: randomInt(size) });
+  const card = await tx.collectedCard.upsert({
+    where: { userId_characterId: { userId, characterId: character.id } },
+    create: { userId, characterId: character.id },
+    update: { count: { increment: 1 } },
+  });
+  const serial = await claimPackSerial(tx, userId, character.id);
+  return { character, copies: card.count, serial };
+}
+
+// Takes PACK_COST silver and gives one random tracked character.
 export async function openPack(db: PrismaClient, userId: number) {
   return db.$transaction(async (tx) => {
     const paid = await tx.user.updateMany({
@@ -124,24 +139,10 @@ export async function openPack(db: PrismaClient, userId: number) {
       data: { silver: { decrement: PACK_COST }, packsOpened: { increment: 1 } },
     });
     if (!paid.count) throw new GameError(`A pack costs ${PACK_COST} silver.`);
-
-    const size = await tx.character.count({ where: packPool });
-    if (!size) throw new GameError("There are no characters to draw yet.");
-    const character = await tx.character.findFirstOrThrow({
-      where: packPool,
-      orderBy: { id: "asc" },
-      skip: randomInt(size),
-    });
-
-    const card = await tx.collectedCard.upsert({
-      where: { userId_characterId: { userId, characterId: character.id } },
-      create: { userId, characterId: character.id },
-      update: { count: { increment: 1 } },
-    });
-    const serial = await claimPackSerial(tx, userId, character.id);
+    const { character, copies, serial } = await grantRandomCard(tx, userId);
     await tx.packOpening.create({ data: { userId, characterId: character.id, cost: PACK_COST } });
     const { silver } = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { silver: true } });
-    return { character, copies: card.count, serial, silver };
+    return { character, copies, serial, silver };
   });
 }
 
@@ -214,6 +215,10 @@ export async function resetPve(db: PrismaClient, userId: number) {
   await db.$transaction([
     db.pveProgress.deleteMany({ where: { userId } }),
     db.pveAttempt.deleteMany({ where: { userId } }),
+    db.dungeonRun.deleteMany({ where: { userId } }),
+    db.cardRest.deleteMany({ where: { userId } }),
+    db.pledge.deleteMany({ where: { userId } }),
+    db.siegeCommit.deleteMany({ where: { userId } }),
   ]);
 }
 

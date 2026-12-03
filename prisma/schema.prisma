@@ -132,6 +132,10 @@ model User {
   packOpenings PackOpening[]
   pveProgress  PveProgress[]
   pveAttempts  PveAttempt[]
+  cardRests    CardRest[]
+  dungeonRuns  DungeonRun[]
+  pledges      Pledge[]
+  siegeCommits SiegeCommit[]
   listings     Listing[]       @relation("Seller")
   purchases    Listing[]       @relation("Buyer")
   highBids     Listing[]       @relation("HighBidder")
@@ -281,4 +285,75 @@ model NumberedCard {
 
   @@unique([characterId, serial])
   @@index([userId])
+}
+
+// A card that has fought today (each card fights once per UTC day, in any PvE content).
+model CardRest {
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  characterId Int
+  day         DateTime @db.Date
+  // What it did: "zone:westfall", "dungeon:deadmines", "conquest:stormwind".
+  activity    String
+
+  @@id([userId, characterId, day])
+}
+
+// A player's progress through a dungeon this week (dungeons reset every Monday, 00:00 UTC).
+model DungeonRun {
+  userId  Int
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dungeon String
+  week    DateTime @db.Date
+  kills   Int      @default(0)
+
+  @@id([userId, dungeon, week])
+}
+
+// The side a player fights for in conquest this week.
+model Pledge {
+  userId Int
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  week   DateTime @db.Date
+  side   Faction
+
+  @@id([userId, week])
+}
+
+// Cards a player sent to a capital for today's battle, to attack it or to defend it.
+model SiegeCommit {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day          DateTime @db.Date
+  capital      String
+  attack       Boolean
+  side         Faction
+  characterIds Int[]
+  points       Float
+  createdAt    DateTime @default(now())
+
+  @@index([day, capital])
+  @@index([userId, day])
+}
+
+// How a capital's battle went on a day. If the attack beat the defense, the attackers held the city
+// for (attack - defense) / 100 seconds.
+model SiegeResult {
+  id            Int      @id @default(autoincrement())
+  capital       String
+  day           DateTime @db.Date
+  // The side that attacked (the capital belongs to the other one).
+  attackers     Faction
+  attack        Float
+  defense       Float
+  won           Boolean
+  holdSeconds   Int
+  // How many players took part on each side.
+  attackerCount Int
+  defenderCount Int
+  createdAt     DateTime @default(now())
+
+  @@unique([capital, day])
+  @@index([holdSeconds])
 }

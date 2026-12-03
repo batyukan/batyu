@@ -4,37 +4,56 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { cardPoints, type Fight, ruleLabel, type TeamCard, TEAM_SIZE, teamScore } from "../../lib/game/pve";
+import { cardPoints, type Fight, fightBonuses, type TeamCard, TEAM_SIZE, teamScore } from "../../lib/game/pve";
 import { formatCoins } from "../../lib/game/rules";
 import type { ScaleTops } from "../../lib/scoring/cardScore";
 import { type CardData, CLASS_COLOR } from "../card/card";
 import { CharacterCard } from "../card/CharacterCard";
 import styles from "./site.module.css";
 
-type Entry = { card: CardData; team: TeamCard };
-type Outcome = { won: boolean; reward: number; score: number; target: number } | { error: string };
+// resting: the card already fought today.
+type Entry = { card: CardData; team: TeamCard; resting?: boolean };
+type Outcome =
+  | { won: boolean; reward: number; score: number; target: number; loot?: { name: string; serial: number | null } | null }
+  | { error: string };
 
 const ROLE_LABEL = { TANK: "Tank", HEALER: "Healer", DPS: "DPS" } as const;
 
-export function TeamPicker({ zone, fight, tops, cards }: { zone: string; fight: Fight; tops: ScaleTops; cards: Entry[] }) {
+// target: where the team is sent, such as { url: "/api/pve/fight", body: { zone: "westfall" } }.
+export function TeamPicker({
+  target,
+  fight,
+  tops,
+  cards,
+}: {
+  target: { url: string; body: Record<string, string> };
+  fight: Fight;
+  tops: ScaleTops;
+  cards: Entry[];
+}) {
   const router = useRouter();
   const [picked, setPicked] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   const points = useMemo(
-    () => new Map(cards.map((e) => [e.team.id, Math.round(cardPoints(e.team, fight.rule, tops) * 10) / 10])),
-    [cards, fight.rule, tops],
+    () => new Map(cards.map((e) => [e.team.id, Math.round(cardPoints(e.team, fight, tops) * 10) / 10])),
+    [cards, fight, tops],
   );
-  const sorted = useMemo(() => [...cards].sort((a, b) => points.get(b.team.id)! - points.get(a.team.id)!), [cards, points]);
+  // Rested cards last; the rest best first.
+  const sorted = useMemo(
+    () => [...cards].sort((a, b) => Number(!!a.resting) - Number(!!b.resting) || points.get(b.team.id)! - points.get(a.team.id)!),
+    [cards, points],
+  );
+  const ready = sorted.filter((e) => !e.resting);
   const team = picked.map((id) => cards.find((e) => e.team.id === id)!).filter(Boolean);
   const result = teamScore(
     team.map((e) => e.team),
     fight,
     tops,
   );
-  const ready = team.length === TEAM_SIZE && result.missing.length === 0;
-  const winning = ready && result.total >= fight.target;
+  const complete = team.length === TEAM_SIZE && result.missing.length === 0;
+  const winning = complete && result.total >= fight.target;
 
   function toggle(id: number) {
     setOutcome(null);
@@ -46,17 +65,16 @@ export function TeamPicker({ zone, fight, tops, cards }: { zone: string; fight: 
   function suggest() {
     setOutcome(null);
     const candidates = [
-      sorted,
-      ...(["ALLIANCE", "HORDE"] as const).map((f) => sorted.filter((e) => e.team.faction === f)),
-      sorted.filter((e) => e.team.ghost),
-      ...(["ALLIANCE", "HORDE"] as const).map((f) => sorted.filter((e) => e.team.ghost && e.team.faction === f)),
+      ready,
+      ...(["ALLIANCE", "HORDE"] as const).map((f) => ready.filter((e) => e.team.faction === f)),
+      ready.filter((e) => e.team.ghost),
+      ...(["ALLIANCE", "HORDE"] as const).map((f) => ready.filter((e) => e.team.ghost && e.team.faction === f)),
     ];
     let best: { ids: number[]; total: number } | null = null;
     for (const pool of candidates) {
       if (pool.length < TEAM_SIZE) continue;
       const ids: number[] = [];
-      const needs = fight.rule.kind === "boss" ? ["TANK", "HEALER"] : fight.rule.kind === "needs" ? [fight.rule.role] : [];
-      for (const role of needs) {
+      for (const role of fight.needs) {
         const e = pool.find((x) => x.team.role === role && !ids.includes(x.team.id));
         if (e) ids.push(e.team.id);
       }
@@ -74,25 +92,29 @@ export function TeamPicker({ zone, fight, tops, cards }: { zone: string; fight: 
   async function go() {
     setBusy(true);
     setOutcome(null);
-    const res = await fetch("/api/pve/fight", {
+    const res = await fetch(target.url, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ zone, characterIds: picked }),
+      body: JSON.stringify({ ...target.body, characterIds: picked }),
     }).catch(() => null);
     const body = ((await res?.json().catch(() => null)) ?? {}) as Outcome & { error?: string };
     setOutcome(!res?.ok || body.error ? { error: body.error ?? "Something went wrong." } : body);
     setBusy(false);
-    if (res?.ok) router.refresh();
+    if (res?.ok) {
+      setPicked([]);
+      router.refresh();
+    }
   }
 
   if (cards.length < TEAM_SIZE) {
     return (
       <div className={styles.notice}>
-        You have {cards.length} {cards.length === 1 ? "card" : "cards"} in this zone's level range and need {TEAM_SIZE}. Open
-        more packs, or try another zone.
+        You have {cards.length} {cards.length === 1 ? "card" : "cards"} in this level range and need {TEAM_SIZE}. Open more
+        packs, or try somewhere else.
       </div>
     );
   }
+  const bonuses = fightBonuses(fight);
 
   const pct = Math.min(100, (result.total / fight.target) * 100);
 
@@ -101,9 +123,11 @@ export function TeamPicker({ zone, fight, tops, cards }: { zone: string; fight: 
       <div className={styles.teamHead}>
         <div>
           <h2 className={styles.panelTitle}>
-            {fight.rule.kind === "boss" ? "Boss fight" : `Fight ${fight.number}`}: reach {fight.target}
+            {fight.name}: reach {fight.target}
           </h2>
-          <p className={styles.muted}>{ruleLabel(fight.rule)}</p>
+          <div className={styles.bonusList}>
+            {bonuses.length ? bonuses.map((b) => <span key={b} className={styles.bonus}>{b}</span>) : <span className={styles.muted}>No special rules</span>}
+          </div>
         </div>
         <div className={styles.packActions}>
           <button className={`${styles.button} ${styles.secondary}`} onClick={suggest}>
@@ -112,7 +136,7 @@ export function TeamPicker({ zone, fight, tops, cards }: { zone: string; fight: 
           <button className={`${styles.button} ${styles.secondary}`} onClick={() => setPicked([])} disabled={!picked.length}>
             Clear
           </button>
-          <button className={styles.button} onClick={go} disabled={!ready || busy}>
+          <button className={styles.button} onClick={go} disabled={!complete || busy}>
             {busy ? "Fighting…" : "Fight!"}
           </button>
         </div>
@@ -160,13 +184,16 @@ export function TeamPicker({ zone, fight, tops, cards }: { zone: string; fight: 
           {"error" in outcome
             ? outcome.error
             : outcome.won
-              ? `Victory! ${outcome.score} beat ${outcome.target}. You earned ${formatCoins(outcome.reward)}.`
-              : `Defeat. ${outcome.score} of ${outcome.target}. Try stronger cards or better synergies.`}
+              ? `Victory! ${outcome.score} beat ${outcome.target}. You earned ${formatCoins(outcome.reward)}.${
+                  outcome.loot ? ` Loot: a card of ${outcome.loot.name}${outcome.loot.serial ? `, numbered foil #${outcome.loot.serial}!` : "!"}` : ""
+                }`
+              : `Defeat. ${outcome.score} of ${outcome.target}. Those cards rest until tomorrow; try others or better synergies.`}
         </div>
       )}
 
       <p className={styles.muted}>
-        Your cards in this zone's level range, best first. The number is what each card adds under this fight's rules.
+        Your cards in this level range, best first. The number is what each card adds under this fight's rules. Each card
+        fights once a day, win or lose; {sorted.length - ready.length} of yours are resting until tomorrow (00:00 UTC).
       </p>
       <div className={styles.collectionBox}>
         <div className={styles.cards}>
@@ -175,11 +202,13 @@ export function TeamPicker({ zone, fight, tops, cards }: { zone: string; fight: 
             return (
               <button
                 key={e.team.id}
-                className={`${styles.pickCard} ${styles.fluidSlot} ${on ? styles.picked : ""}`}
+                className={`${styles.pickCard} ${styles.fluidSlot} ${on ? styles.picked : ""} ${e.resting ? styles.resting : ""}`}
                 onClick={() => toggle(e.team.id)}
                 aria-pressed={on}
+                disabled={e.resting}
+                title={e.resting ? "Already fought today" : undefined}
               >
-                <span className={styles.count}>{points.get(e.team.id)}</span>
+                <span className={styles.count}>{e.resting ? "Resting" : points.get(e.team.id)}</span>
                 <CharacterCard card={e.card} />
               </button>
             );
