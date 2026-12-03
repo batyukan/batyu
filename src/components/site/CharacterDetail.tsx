@@ -11,10 +11,12 @@ import styles from "./site.module.css";
 import { currentUser } from "../../lib/auth/currentUser";
 import { prisma } from "../../lib/db";
 import { loadTops } from "../../lib/game/pveServer";
-import { NUMBERED_COPIES } from "../../lib/game/rules";
+import { MIN_PACKS_TO_SELL, minNextBid, NUMBERED_COPIES } from "../../lib/game/rules";
+import { TimeLeft } from "./TimeLeft";
 import { cardScore } from "../../lib/scoring/cardScore";
 
 const DAY = 24 * 60 * 60 * 1000;
+const HISTORY = 10;
 
 export async function CharacterDetail({ id }: { id: number }) {
   if (!Number.isInteger(id) || id <= 0) notFound();
@@ -23,7 +25,7 @@ export async function CharacterDetail({ id }: { id: number }) {
   if (!character) notFound();
 
   const now = Date.now();
-  const [weekAgo, monthAgo, first, copies, collectors, mine, tops, listings, lastSale, offers, numbered] = await Promise.all([
+  const [weekAgo, monthAgo, first, copies, collectors, mine, tops, listings, soldListings, offers, numbered, soldOffers] = await Promise.all([
     prisma.characterSnapshot.findFirst({ where: { characterId: id, day: { gte: new Date(now - 7 * DAY) } }, orderBy: { day: "asc" } }),
     prisma.characterSnapshot.findFirst({ where: { characterId: id, day: { gte: new Date(now - 30 * DAY) } }, orderBy: { day: "asc" } }),
     prisma.characterSnapshot.findFirst({ where: { characterId: id }, orderBy: { day: "asc" } }),
@@ -32,12 +34,17 @@ export async function CharacterDetail({ id }: { id: number }) {
     user ? prisma.collectedCard.findUnique({ where: { userId_characterId: { userId: user.id, characterId: id } } }) : null,
     loadTops(prisma),
     prisma.listing.findMany({
-      where: { characterId: id, status: "ACTIVE" },
-      orderBy: [{ price: "asc" }, { id: "asc" }],
+      where: { characterId: id, status: "ACTIVE", endsAt: { gt: new Date(now) } },
+      orderBy: [{ kind: "asc" }, { price: "asc" }, { id: "asc" }],
       take: 20,
-      include: { seller: { select: { battletag: true } } },
+      include: { seller: { select: { battletag: true } }, highBidder: { select: { battletag: true } } },
     }),
-    prisma.listing.findFirst({ where: { characterId: id, status: "SOLD" }, orderBy: { closedAt: "desc" } }),
+    prisma.listing.findMany({
+      where: { characterId: id, status: "SOLD" },
+      orderBy: { closedAt: "desc" },
+      take: HISTORY,
+      select: { price: true, closedAt: true, kind: true, serial: true },
+    }),
     prisma.offer.findMany({
       where: { characterId: id, status: "ACTIVE" },
       orderBy: [{ price: "desc" }, { id: "asc" }],
@@ -49,7 +56,24 @@ export async function CharacterDetail({ id }: { id: number }) {
       orderBy: { serial: "asc" },
       include: { user: { select: { battletag: true } } },
     }),
+    prisma.offer.findMany({
+      where: { characterId: id, status: "SOLD" },
+      orderBy: { closedAt: "desc" },
+      take: HISTORY,
+      select: { price: true, closedAt: true },
+    }),
   ]);
+  // Price history: the latest sales of every kind (set price, auction, offer), newest first.
+  const sales = [
+    ...soldListings.map((l) => ({ price: l.price, at: l.closedAt!, how: l.kind === "AUCTION" ? "Auction" : "Bought", serial: l.serial })),
+    ...soldOffers.map((o) => ({ price: o.price, at: o.closedAt!, how: "Offer", serial: null })),
+  ]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, HISTORY);
+  const plainSales = sales.filter((x) => !x.serial);
+  const average = plainSales.length ? Math.round(plainSales.reduce((n, x) => n + x.price, 0) / plainSales.length) : null;
+  const lastSale = sales[0] ?? null;
+  const canSell = !!user && user.packsOpened >= MIN_PACKS_TO_SELL;
   const owned = mine?.count ?? 0;
   const mySerials = user ? numbered.filter((n) => n.userId === user.id).map((n) => n.serial) : [];
   const plain = owned - mySerials.length;
@@ -177,23 +201,61 @@ export async function CharacterDetail({ id }: { id: number }) {
                   · last sold for <Coins silver={lastSale.price} />
                 </>
               )}
+              {average !== null && plainSales.length > 1 && (
+                <>
+                  {" "}
+                  · average <Coins silver={average} />
+                </>
+              )}
             </p>
 
             {(listings.length > 0 || offers.length > 0) && (
               <ul className={styles.board} style={{ marginTop: 0 }}>
-                {listings.map((l) => (
-                  <li key={`l${l.id}`} className={styles.boardRow}>
-                    <span className={`${styles.tagPill} ${l.serial ? styles.tagFoil : ""}`} style={{ marginLeft: 0 }}>
-                      {l.serial ? `Foil #${l.serial}` : "For sale"}
-                    </span>
-                    <span className={styles.boardName}>{name(l.seller.battletag)}</span>
-                    <span className={styles.price}>
-                      <Coins silver={l.price} />
-                    </span>
-                    {user && l.sellerId !== user.id && <ListingButton action="buy" listingId={l.id} label="Buy" />}
-                    {user && l.sellerId === user.id && <ListingButton action="cancel" listingId={l.id} label="Cancel" secondary />}
-                  </li>
-                ))}
+                {listings.map((l) =>
+                  l.kind === "AUCTION" ? (
+                    <li key={`l${l.id}`} className={`${styles.boardRow} ${styles.auctionRow}`}>
+                      <span className={`${styles.tagPill} ${styles.tagAuction}`} style={{ marginLeft: 0 }}>
+                        Auction
+                      </span>
+                      {l.serial && <span className={`${styles.tagPill} ${styles.tagFoil}`}>Foil #{l.serial}</span>}
+                      <span className={styles.boardName}>
+                        {name(l.seller.battletag)}
+                        <small>
+                          {l.bids
+                            ? `${l.bids} ${l.bids === 1 ? "bid" : "bids"}, highest by ${name(l.highBidder?.battletag ?? "?")}`
+                            : "No bids yet"}{" "}
+                          · <TimeLeft iso={l.endsAt!.toISOString()} now={now} />
+                        </small>
+                      </span>
+                      <span className={styles.price}>
+                        <Coins silver={l.highBid ?? l.price} />
+                      </span>
+                      {user && l.sellerId === user.id && !l.bids && (
+                        <ListingButton action="cancel" listingId={l.id} label="Cancel" secondary />
+                      )}
+                      {user && l.sellerId !== user.id && l.highBidderId === user.id && (
+                        <span className={`${styles.tagPill} ${styles.tagWinning}`}>You're winning</span>
+                      )}
+                      {user && l.sellerId !== user.id && l.highBidderId !== user.id && (
+                        <div className={styles.bidForm}>
+                          <PriceForm mode="bid" characterId={id} listingId={l.id} suggested={minNextBid(l.highBid, l.price)} />
+                        </div>
+                      )}
+                    </li>
+                  ) : (
+                    <li key={`l${l.id}`} className={styles.boardRow}>
+                      <span className={`${styles.tagPill} ${l.serial ? styles.tagFoil : ""}`} style={{ marginLeft: 0 }}>
+                        {l.serial ? `Foil #${l.serial}` : "For sale"}
+                      </span>
+                      <span className={styles.boardName}>{name(l.seller.battletag)}</span>
+                      <span className={styles.price}>
+                        <Coins silver={l.price} />
+                      </span>
+                      {user && l.sellerId !== user.id && <ListingButton action="buy" listingId={l.id} label="Buy" />}
+                      {user && l.sellerId === user.id && <ListingButton action="cancel" listingId={l.id} label="Cancel" secondary />}
+                    </li>
+                  ),
+                )}
                 {offers.map((o) => (
                   <li key={`o${o.id}`} className={styles.boardRow}>
                     <span className={`${styles.tagPill} ${styles.tagOffer}`} style={{ marginLeft: 0 }}>
@@ -203,7 +265,7 @@ export async function CharacterDetail({ id }: { id: number }) {
                     <span className={styles.price}>
                       <Coins silver={o.price} />
                     </span>
-                    {user && o.bidderId !== user.id && plain > 0 && (
+                    {user && o.bidderId !== user.id && plain > 0 && canSell && (
                       <ListingButton action="fill" offerId={o.id} label="Sell to them" />
                     )}
                     {user && o.bidderId === user.id && (
@@ -214,9 +276,35 @@ export async function CharacterDetail({ id }: { id: number }) {
               </ul>
             )}
 
+            {sales.length > 0 && (
+              <>
+                <h3 className={styles.panelTitle} style={{ fontSize: 15 }}>
+                  Price history
+                </h3>
+                <ul className={styles.history}>
+                  {sales.map((x, i) => (
+                    <li key={i}>
+                      <LocalTime iso={x.at.toISOString()} />
+                      <span className={styles.muted}>
+                        {x.how}
+                        {x.serial ? ` · foil #${x.serial}` : ""}
+                      </span>
+                      <Coins silver={x.price} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
             {user ? (
               <>
-                {owned > 0 && (
+                {owned > 0 && !canSell && (
+                  <p className={styles.muted}>
+                    You can sell once you've opened {MIN_PACKS_TO_SELL} packs (you've opened {user.packsOpened}). Buying,
+                    bidding and offers work right away.
+                  </p>
+                )}
+                {owned > 0 && canSell && (
                   <>
                     <h3 className={styles.panelTitle} style={{ fontSize: 15 }}>
                       Sell a copy (you have {owned})
@@ -236,7 +324,7 @@ export async function CharacterDetail({ id }: { id: number }) {
                 <PriceForm mode="offer" characterId={id} suggested={offers[0]?.price ?? lastSale?.price ?? null} />
               </>
             ) : (
-              <p className={styles.muted}>Log in to buy, sell or make offers.</p>
+              <p className={styles.muted}>Log in to buy, bid, sell or make offers.</p>
             )}
           </section>
         </div>

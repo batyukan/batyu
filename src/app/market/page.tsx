@@ -9,7 +9,8 @@ import { ListingButton } from "../../components/site/MarketControls";
 import styles from "../../components/site/site.module.css";
 import { currentUser } from "../../lib/auth/currentUser";
 import { prisma } from "../../lib/db";
-import { MARKET_FEE_PERCENT, MAX_ACTIVE_LISTINGS } from "../../lib/game/rules";
+import { AUCTION_HOURS, MARKET_FEE_PERCENT, MAX_ACTIVE_LISTINGS, MIN_PACKS_TO_SELL } from "../../lib/game/rules";
+import { TimeLeft } from "../../components/site/TimeLeft";
 import { CLASS_NAMES, cleanFilters } from "../../lib/leaderboards";
 
 export const metadata = { title: "Market · WoW Forever Cards" };
@@ -18,6 +19,7 @@ export const dynamic = "force-dynamic";
 const PER_PAGE = 50;
 const TABS = [
   ["", "For sale"],
+  ["auctions", "Auctions"],
   ["offers", "Offers"],
   ["mine", "My listings and offers"],
   ["sold", "Recent sales"],
@@ -40,7 +42,16 @@ export default async function Market({ searchParams }: { searchParams: Promise<P
   const params = await searchParams;
   const user = await currentUser();
   const tab =
-    params.tab === "mine" && user ? "mine" : params.tab === "sold" ? "sold" : params.tab === "offers" ? "offers" : "";
+    params.tab === "mine" && user
+      ? "mine"
+      : params.tab === "sold"
+        ? "sold"
+        : params.tab === "offers"
+          ? "offers"
+          : params.tab === "auctions"
+            ? "auctions"
+            : "";
+  const now = new Date();
   const sort: Sort = params.sort && params.sort in SORTS ? (params.sort as Sort) : "cheap";
   const filters = cleanFilters(params);
   const page = Math.max(0, Math.min(1000, Number(params.page) || 0));
@@ -61,8 +72,22 @@ export default async function Market({ searchParams }: { searchParams: Promise<P
       ? { sellerId: user!.id, status: "ACTIVE" }
       : tab === "sold"
         ? { status: "SOLD", character: characterWhere }
-        : { status: "ACTIVE", character: characterWhere };
-  const orderBy = tab === "sold" ? [{ closedAt: "desc" as const }] : SORTS[sort].orderBy;
+        : {
+            status: "ACTIVE",
+            kind: tab === "auctions" ? "AUCTION" : "FIXED",
+            endsAt: { gt: now },
+            character: characterWhere,
+          };
+  const orderBy: Prisma.ListingOrderByWithRelationInput[] =
+    tab === "sold"
+      ? [{ closedAt: "desc" }]
+      : tab === "auctions"
+        ? sort === "new"
+          ? [{ id: "desc" }]
+          : sort === "level"
+            ? [{ character: { level: "desc" } }, { endsAt: "asc" }]
+            : [{ endsAt: "asc" }, { id: "asc" }]
+        : SORTS[sort].orderBy;
 
   // Open offers: everyone's on the Offers tab, your own on My listings and offers.
   const offers =
@@ -85,12 +110,27 @@ export default async function Market({ searchParams }: { searchParams: Promise<P
       )
     : new Set<number>();
 
+  // Auctions you're winning, on My listings and offers.
+  const myBids =
+    tab === "mine"
+      ? await prisma.listing.findMany({
+          where: { highBidderId: user!.id, status: "ACTIVE" },
+          orderBy: { endsAt: "asc" },
+          include: { character, seller: { select: { battletag: true } } },
+        })
+      : [];
+
   const rows = tab === "offers" ? [] : await prisma.listing.findMany({
     where,
     orderBy,
     skip: page * PER_PAGE,
     take: PER_PAGE + 1,
-    include: { character, seller: { select: { battletag: true } }, buyer: { select: { battletag: true } } },
+    include: {
+      character,
+      seller: { select: { battletag: true } },
+      buyer: { select: { battletag: true } },
+      highBidder: { select: { battletag: true } },
+    },
   });
   const hasNext = rows.length > PER_PAGE;
   const shown = rows.slice(0, PER_PAGE);
@@ -102,8 +142,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<P
     <main className={styles.main}>
       <h1 className={styles.title}>Market</h1>
       <p className={styles.lead}>
-        Buy cards other players listed, or sell to their offers. To list a card or make an offer, click any character. Sellers pay a{" "}
-        {MARKET_FEE_PERCENT}% fee on each sale. Each player can list up to {MAX_ACTIVE_LISTINGS} cards at a time.
+        Buy cards at a set price, bid in {AUCTION_HOURS}-hour auctions, or sell to other players' offers. To sell, bid or
+        make an offer, click any character. Sellers pay a {MARKET_FEE_PERCENT}% fee on each sale, can list up to{" "}
+        {MAX_ACTIVE_LISTINGS} cards at a time, and can start selling after opening {MIN_PACKS_TO_SELL} packs.
       </p>
 
       <Chips path={path} params={{}} name="tab" value={tab} options={user ? TABS : TABS.filter(([k]) => k !== "mine")} />
@@ -128,13 +169,16 @@ export default async function Market({ searchParams }: { searchParams: Promise<P
               Search
             </button>
           </form>
-          {tab === "" && (
+          {(tab === "" || tab === "auctions") && (
             <Chips
               path={path}
               params={base}
               name="sort"
               value={sort === "cheap" ? "" : sort}
-              options={(Object.keys(SORTS) as Sort[]).map((k) => [k === "cheap" ? "" : k, SORTS[k].label])}
+              options={(Object.keys(SORTS) as Sort[]).map((k) => [
+                k === "cheap" ? "" : k,
+                tab === "auctions" && k === "cheap" ? "Ending soonest" : SORTS[k].label,
+              ])}
             />
           )}
           <div className={styles.filterRow}>
@@ -186,6 +230,31 @@ export default async function Market({ searchParams }: { searchParams: Promise<P
           <li className={styles.boardEmpty}>No open offers. Make one from any character's pop-up.</li>
         </ul>
       )}
+      {tab === "mine" && myBids.length > 0 && (
+        <>
+          <h2 className={styles.sectionTitle} style={{ marginTop: 16 }}>Auctions you're winning</h2>
+          <ul className={styles.board}>
+            {myBids.map((l) => (
+              <li key={l.id} className={styles.boardRow}>
+                <Link href={`/characters/${l.character.id}`} scroll={false} className={`${styles.boardName} ${styles.boardLink}`}>
+                  <span style={{ color: CLASS_COLOR[l.character.className] }}>
+                    {l.character.name} {l.character.surname ?? ""}
+                  </span>
+                  <small>
+                    sold by {l.seller.battletag.split("#")[0]} · <TimeLeft iso={l.endsAt!.toISOString()} now={now.getTime()} />
+                  </small>
+                </Link>
+                {l.kind === "AUCTION" && <span className={`${styles.tagPill} ${styles.tagAuction}`}>Auction</span>}
+              {l.serial && <span className={`${styles.tagPill} ${styles.tagFoil}`}>Foil #{l.serial}</span>}
+                <span className={`${styles.tagPill} ${styles.tagWinning}`}>Your bid</span>
+                <span className={styles.price}>
+                  <Coins silver={l.highBid ?? l.price} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {tab === "mine" && <h2 className={styles.sectionTitle} style={{ marginTop: 16 }}>Your listings</h2>}
 
       {tab !== "offers" && (
@@ -196,7 +265,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<P
               ? "You have nothing listed. Click a card in your collection to sell a spare copy."
               : tab === "sold"
                 ? "No sales yet."
-                : "Nothing for sale right now."}
+                : tab === "auctions"
+                  ? "No auctions running. Start one from any card you own."
+                  : "Nothing for sale right now."}
           </li>
         )}
         {shown.map((l) => {
@@ -215,20 +286,35 @@ export default async function Market({ searchParams }: { searchParams: Promise<P
                   </span>
                   <small>
                     {c.level} {c.race} {c.className} ·{" "}
-                    {tab === "sold"
-                      ? `${l.seller.battletag.split("#")[0]} → ${l.buyer?.battletag.split("#")[0] ?? "?"}`
-                      : `sold by ${l.seller.battletag.split("#")[0]}`}
+                    {tab === "sold" ? (
+                      `${l.seller.battletag.split("#")[0]} → ${l.buyer?.battletag.split("#")[0] ?? "?"}`
+                    ) : l.kind === "AUCTION" ? (
+                      <>
+                        {l.bids ? `${l.bids} ${l.bids === 1 ? "bid" : "bids"}` : "no bids yet"} · by{" "}
+                        {l.seller.battletag.split("#")[0]} · <TimeLeft iso={l.endsAt!.toISOString()} now={now.getTime()} />
+                      </>
+                    ) : (
+                      `sold by ${l.seller.battletag.split("#")[0]}`
+                    )}
                   </small>
                 </span>
               </Link>
+              {l.kind === "AUCTION" && <span className={`${styles.tagPill} ${styles.tagAuction}`}>Auction</span>}
               {l.serial && <span className={`${styles.tagPill} ${styles.tagFoil}`}>Foil #{l.serial}</span>}
               <img className={styles.boardFaction} src={FACTION_EMBLEM[c.faction]} alt={c.faction === "HORDE" ? "Horde" : "Alliance"} />
               <span className={styles.price}>
-                <Coins silver={l.price} />
+                <Coins silver={l.kind === "AUCTION" ? (l.highBid ?? l.price) : l.price} />
               </span>
               {tab === "" && user && l.sellerId !== user.id && <ListingButton action="buy" listingId={l.id} label="Buy" />}
-              {tab === "" && user && l.sellerId === user.id && <span className={styles.tagPill}>Yours</span>}
-              {tab === "mine" && <ListingButton action="cancel" listingId={l.id} label="Cancel" secondary />}
+              {tab !== "sold" && tab !== "mine" && user && l.sellerId === user.id && <span className={styles.tagPill}>Yours</span>}
+              {tab === "auctions" && user && l.sellerId !== user.id && (
+                <Link href={`/characters/${c.id}`} scroll={false} className={`${styles.button} ${styles.small}`}>
+                  {l.highBidderId === user.id ? "Winning" : "Bid"}
+                </Link>
+              )}
+              {tab === "mine" && !(l.kind === "AUCTION" && l.bids > 0) && (
+                <ListingButton action="cancel" listingId={l.id} label="Cancel" secondary />
+              )}
             </li>
           );
         })}

@@ -4,7 +4,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { formatCoins, MARKET_FEE_PERCENT, sellerPayout, SILVER_PER_GOLD } from "../../lib/game/rules";
+import {
+  AUCTION_HOURS,
+  formatCoins,
+  LISTING_DAYS,
+  MARKET_FEE_PERCENT,
+  MIN_LISTING_PRICE,
+  sellerPayout,
+  SILVER_PER_GOLD,
+} from "../../lib/game/rules";
 import styles from "./site.module.css";
 
 async function post(body: object) {
@@ -53,17 +61,20 @@ export function ListingButton({
   );
 }
 
-// Sets a price in gold and silver, then lists a copy ("sell") or places a bid ("offer").
+// Sets a price in gold and silver, then lists a copy ("sell", at a set price or by auction),
+// makes an offer ("offer"), or bids on an auction ("bid", with listingId and the lowest bid allowed).
 export function PriceForm({
   mode,
   characterId,
+  listingId,
   suggested,
   disabled = false,
   plain = 1,
   serials = [],
 }: {
-  mode: "sell" | "offer";
+  mode: "sell" | "offer" | "bid";
   characterId: number;
+  listingId?: number;
   suggested: number | null;
   disabled?: boolean;
   // When selling: how many plain copies you have, and the numbers of your numbered copies.
@@ -78,8 +89,10 @@ export function PriceForm({
   const [message, setMessage] = useState<string | null>(null);
   // "" sells a plain copy; a number sells that numbered copy.
   const [copy, setCopy] = useState(plain > 0 || !serials.length ? "" : String(serials[0]));
+  const [auction, setAuction] = useState(false);
   const price = (Number(gold) || 0) * SILVER_PER_GOLD + (Number(silver) || 0);
-  const valid = Number.isInteger(price) && price >= 1;
+  const lowest = mode === "bid" ? (suggested ?? MIN_LISTING_PRICE) : MIN_LISTING_PRICE;
+  const valid = Number.isInteger(price) && price >= lowest;
 
   return (
     <form
@@ -88,17 +101,40 @@ export function PriceForm({
         e.preventDefault();
         if (!valid) return;
         setBusy(true);
-        const error = await post({
-          action: mode === "sell" ? "list" : "offer",
-          characterId,
-          price,
-          ...(mode === "sell" && copy && { serial: Number(copy) }),
-        });
-        setMessage(error ?? (mode === "sell" ? `Listed for ${formatCoins(price)}.` : `Offer of ${formatCoins(price)} placed.`));
+        const error = await post(
+          mode === "bid"
+            ? { action: "bid", listingId, price }
+            : {
+                action: mode === "sell" ? "list" : "offer",
+                characterId,
+                price,
+                ...(mode === "sell" && copy && { serial: Number(copy) }),
+                ...(mode === "sell" && auction && { auction: true }),
+              },
+        );
+        setMessage(
+          error ??
+            (mode === "bid"
+              ? `You bid ${formatCoins(price)}. You're the highest bidder.`
+              : mode === "offer"
+                ? `Offer of ${formatCoins(price)} placed.`
+                : auction
+                  ? `Auction started at ${formatCoins(price)}.`
+                  : `Listed for ${formatCoins(price)}.`),
+        );
         setBusy(false);
         router.refresh();
       }}
     >
+      {mode === "sell" && (
+        <label className={styles.field}>
+          Sell as
+          <select className={styles.input} value={auction ? "auction" : ""} onChange={(e) => setAuction(e.target.value === "auction")}>
+            <option value="">Set price</option>
+            <option value="auction">Auction ({AUCTION_HOURS}h)</option>
+          </select>
+        </label>
+      )}
       {mode === "sell" && serials.length > 0 && (
         <label className={styles.field}>
           Copy
@@ -121,14 +157,28 @@ export function PriceForm({
         <input className={styles.input} type="number" min={0} max={99} step={1} value={silver} onChange={(e) => setSilver(e.target.value)} />
       </label>
       <button className={`${styles.button} ${mode === "offer" ? styles.secondary : ""}`} type="submit" disabled={!valid || busy || disabled}>
-        {busy ? "…" : mode === "sell" ? (copy ? `List foil #${copy}` : "List one copy") : "Make offer"}
+        {busy
+          ? "…"
+          : mode === "bid"
+            ? "Bid"
+            : mode === "offer"
+              ? "Make offer"
+              : auction
+                ? `Auction ${copy ? `foil #${copy}` : "one copy"}`
+                : copy
+                  ? `List foil #${copy}`
+                  : "List one copy"}
       </button>
       <p className={styles.muted} style={{ flexBasis: "100%" }}>
         {!valid
-          ? "Set a price of at least 1 silver."
-          : mode === "sell"
-            ? `You get ${formatCoins(sellerPayout(price))} when it sells (${MARKET_FEE_PERCENT}% market fee). The copy leaves your collection until it sells or you cancel.`
-            : `${formatCoins(price)} is held from your wallet until someone sells to you or you cancel.`}
+          ? `${mode === "bid" ? "Bid" : "Set a price of"} at least ${formatCoins(lowest)}.`
+          : mode === "bid"
+            ? `${formatCoins(price)} is held from your wallet. If someone outbids you, you get it straight back.`
+            : mode === "offer"
+              ? `${formatCoins(price)} is held from your wallet until someone sells to you or you cancel.`
+              : auction
+                ? `Bidding starts at ${formatCoins(price)} and runs ${AUCTION_HOURS} hours; the highest bid wins (${MARKET_FEE_PERCENT}% market fee). If nobody bids, the copy comes back to you.`
+                : `You get ${formatCoins(sellerPayout(price))} when it sells (${MARKET_FEE_PERCENT}% market fee). The copy leaves your collection until it sells, you cancel, or it expires after ${LISTING_DAYS} days.`}
         {message && <strong style={{ display: "block", color: "#f0d9a8" }}>{message}</strong>}
       </p>
     </form>

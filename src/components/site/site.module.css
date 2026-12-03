@@ -35,7 +35,7 @@
   text-decoration: none;
   font-weight: 600;
   font-size: 14px;
-  padding: 8px 12px;
+  padding: 8px 10px;
   border-radius: 8px;
 }
 
@@ -1491,4 +1491,56 @@ a.cardSlot {
 @keyframes welcomeShift {
   from { background-position: 0% 50%; }
   to { background-position: 100% 50%; }
+}
+
+/* Auctions and price history */
+
+.tagAuction {
+  color: #ffe2b8;
+  background: #5a3410;
+  border-color: #a8681e;
+}
+
+.tagWinning {
+  color: #d6ffd9;
+  background: #1d4a26;
+  border-color: #3c8a4a;
+}
+
+.auctionRow {
+  flex-wrap: wrap;
+}
+
+.bidForm {
+  flex-basis: 100%;
+}
+
+.bidForm form {
+  margin-top: 4px;
+}
+
+.history {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Keep the header on one line on laptop screens: the BattleTag is the first thing to go. */
+@media (max-width: 1500px) {
+  .who {
+    display: none;
+  }
 }
