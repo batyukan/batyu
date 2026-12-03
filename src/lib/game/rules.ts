@@ -54,3 +54,13 @@ export function newReferralCode(random: () => number = Math.random): string {
 
 export const normalizeReferralCode = (code: unknown) =>
   typeof code === "string" && /^[A-Za-z0-9]{4,16}$/.test(code) ? code.toUpperCase() : null;
+
+// Market: the share of each sale that disappears, so coins don't pile up forever (percent).
+export const MARKET_FEE_PERCENT = 5;
+// Most cards one player can have listed at once.
+export const MAX_ACTIVE_LISTINGS = 20;
+// Highest price allowed, in silver (10,000 gold).
+export const MAX_LISTING_PRICE = 1_000_000;
+
+// What the seller gets for a sale at this price, after the fee (at least 1 silver).
+export const sellerPayout = (price: number) => Math.max(1, price - Math.ceil((price * MARKET_FEE_PERCENT) / 100));

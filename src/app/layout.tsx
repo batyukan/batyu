@@ -2,7 +2,7 @@ import { SiteHeader } from "../components/site/SiteHeader";
 
 export const metadata = { title: "WoW Forever Cards" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   return (
     <html lang="en">
       <head>
@@ -18,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       >
         <SiteHeader />
         {children}
+        {modal}
       </body>
     </html>
   );

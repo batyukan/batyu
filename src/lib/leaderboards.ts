@@ -14,6 +14,7 @@ export const PLAYER_BOARDS = {
   referrals: { label: "Most friends invited", unit: "friends" },
   copies: { label: "Most copies of one card", unit: "copies" },
   own: { label: "Most copies of own character", unit: "copies" },
+  sellers: { label: "Top sellers", unit: "silver earned" },
 } as const;
 
 export type PlayerBoard = keyof typeof PLAYER_BOARDS;
@@ -49,6 +50,12 @@ function playerQuery(board: PlayerBoard): Prisma.Sql {
       return Prisma.sql`
         SELECT u.id AS "userId", u.battletag, COUNT(*) AS value
         FROM "User" f JOIN "User" u ON u.id = f."referredById"
+        GROUP BY u.id ORDER BY value DESC, u.id LIMIT ${TOP}`;
+    case "sellers":
+      return Prisma.sql`
+        SELECT u.id AS "userId", u.battletag, SUM(l.payout) AS value
+        FROM "Listing" l JOIN "User" u ON u.id = l."sellerId"
+        WHERE l.status = 'SOLD'
         GROUP BY u.id ORDER BY value DESC, u.id LIMIT ${TOP}`;
     case "copies":
     case "own":

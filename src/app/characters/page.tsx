@@ -7,6 +7,7 @@ import { Chips, pageHref, type Params } from "../../components/site/Chips";
 import styles from "../../components/site/site.module.css";
 import { currentUser } from "../../lib/auth/currentUser";
 import { prisma } from "../../lib/db";
+import { formatCoins } from "../../lib/game/rules";
 import { characterBoard, CLASS_NAMES, cleanFilters, PERIODS, type Period, type Stat, STATS } from "../../lib/leaderboards";
 
 export const metadata = { title: "Characters · WoW Forever Cards" };
@@ -41,6 +42,16 @@ export default async function Characters({ searchParams }: { searchParams: Promi
         ).map((c) => [c.characterId, c.count]),
       )
     : new Map<number, number>();
+
+  const prices = new Map(
+    (
+      await prisma.listing.groupBy({
+        by: ["characterId"],
+        where: { status: "ACTIVE", characterId: { in: shown.map((r) => r.id) } },
+        _min: { price: true },
+      })
+    ).map((g) => [g.characterId, g._min.price!]),
+  );
 
   const base: Params = { stat: params.stat, period: params.period, ...filters };
   const path = "/characters";
@@ -101,7 +112,7 @@ export default async function Characters({ searchParams }: { searchParams: Promi
         )}
         {shown.map((r, i) => (
           <li key={r.id}>
-            <Link href={`/characters/${r.id}`} className={`${styles.boardRow} ${styles.boardLink}`}>
+            <Link href={`/characters/${r.id}`} scroll={false} className={`${styles.boardRow} ${styles.boardLink}`}>
               <span className={`${styles.rank} ${page === 0 && i < 3 ? styles.rankTop : ""}`}>{page * PER_PAGE + i + 1}</span>
               {r.portraitUrl ? (
                 <img className={styles.boardAvatar} src={r.portraitUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
@@ -113,6 +124,7 @@ export default async function Characters({ searchParams }: { searchParams: Promi
                   {r.name} {r.surname ?? ""}
                   {r.ownerId && <span className={styles.tagPill}>Player</span>}
                   {mine.get(r.id) && <span className={`${styles.tagPill} ${styles.tagMine}`}>You have ×{mine.get(r.id)}</span>}
+                  {prices.has(r.id) && <span className={styles.tagPill}>For sale from {formatCoins(prices.get(r.id)!)}</span>}
                 </span>
                 <small>
                   {r.level} {r.race} {r.className}

@@ -11,7 +11,7 @@ import type { CardData } from "../card/card";
 import { CharacterCard } from "../card/CharacterCard";
 import styles from "./site.module.css";
 
-type Result = { card: CardData; copies: number; silver: number };
+type Result = { card: CardData; characterId: number; copies: number; silver: number };
 type Slot = { state: "closed" } | { state: "opening" } | { state: "revealed"; result: Result } | { state: "failed"; error: string };
 
 const SHAKE_MS = 900;
@@ -115,12 +115,12 @@ export function PackOpener({ silver, cost, perRow }: { silver: number; cost: num
 
 function PackSlot({ slot, cost, affordable, onOpen }: { slot: Slot; cost: number; affordable: boolean; onOpen: () => void }) {
   if (slot.state === "revealed") {
-    const { card, copies } = slot.result;
+    const { card, copies, characterId } = slot.result;
     return (
       <>
-        <div className={styles.reveal}>
+        <Link href={`/characters/${characterId}`} scroll={false} className={styles.reveal} title="See stats and market">
           <CharacterCard card={card} />
-        </div>
+        </Link>
         <span className={`${styles.packNote} ${copies === 1 ? styles.packNew : ""}`} aria-live="polite">
           {copies > 1 ? `Duplicate · ×${copies}` : "New card!"}
         </span>

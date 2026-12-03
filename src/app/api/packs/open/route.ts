@@ -9,7 +9,7 @@ export async function POST() {
   if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
   try {
     const { character, copies, silver } = await openPack(prisma, user.id);
-    return NextResponse.json({ card: toCardData(character), copies, silver });
+    return NextResponse.json({ card: toCardData(character), characterId: character.id, copies, silver });
   } catch (e) {
     if (e instanceof GameError) return NextResponse.json({ error: e.message }, { status: 409 });
     throw e;

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createSessionValue, readSessionValue } from "../src/lib/auth/session";
 import { slugCandidates } from "../src/lib/auth/battlenet";
-import { canClaim, formatCoins, isAdmin, newReferralCode, nextClaimAt, normalizeReferralCode, splitCoins, utcDay } from "../src/lib/game/rules";
+import { canClaim, formatCoins, isAdmin, newReferralCode, nextClaimAt, normalizeReferralCode, sellerPayout, splitCoins, utcDay } from "../src/lib/game/rules";
 
 beforeAll(() => {
   process.env.SESSION_SECRET = "test-secret-test-secret-test-secret-123";
@@ -89,5 +89,14 @@ describe("admins", () => {
     expect(isAdmin("Jakab#2101", " jakab#2101 , other#1")).toBe(true);
     expect(isAdmin("Someone#1", "jakab#2101")).toBe(false);
     expect(isAdmin("Someone#1", undefined)).toBe(false);
+  });
+});
+
+describe("market fee", () => {
+  it("keeps 5% of each sale, rounded in the market's favour, and pays at least 1 silver", () => {
+    expect(sellerPayout(100)).toBe(95);
+    expect(sellerPayout(120)).toBe(114);
+    expect(sellerPayout(10)).toBe(9);
+    expect(sellerPayout(1)).toBe(1);
   });
 });
