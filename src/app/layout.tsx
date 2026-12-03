@@ -1,3 +1,4 @@
+import { SiteFooter } from "../components/site/SiteFooter";
 import { SiteHeader } from "../components/site/SiteHeader";
 
 export const metadata = { title: "WoW Forever Cards" };
@@ -18,6 +19,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
       >
         <SiteHeader />
         {children}
+        <SiteFooter />
         {modal}
       </body>
     </html>
