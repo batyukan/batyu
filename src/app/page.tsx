@@ -31,15 +31,21 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
     _sum: { count: true },
     _count: true,
   });
-  const starters = Number(params.starters) || 0;
+  const welcome = user.welcomePacks.length;
 
   return (
     <main className={`${styles.main} ${styles.wide}`}>
-      {starters > 0 && (
-        <div className={styles.notice}>
-          Welcome! You got {starters} starter {starters === 1 ? "card" : "cards"} of your own characters. Find them in your
-          collection.
-        </div>
+      {welcome > 0 && (
+        <>
+          <h1 className={styles.title}>Welcome packs</h1>
+          <p className={styles.lead}>
+            Welcome! Your first packs are free and hold your own characters, as copy #1: a numbered foil kept for the
+            character's own player.
+          </p>
+          <section className={styles.panel} style={{ marginBottom: 32 }}>
+            <PackOpener silver={user.silver} cost={0} perRow={Math.min(welcome, PACKS_PER_ROW)} welcome={welcome} />
+          </section>
+        </>
       )}
       <h1 className={styles.title}>Open packs</h1>
       <p className={styles.lead}>

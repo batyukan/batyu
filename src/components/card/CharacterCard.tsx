@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { type CardData, CLASS_COLOR, FACTION_EMBLEM, FACTION_LABEL, RULESET_LABEL, formatNumber, initials, renderUrl } from "./card";
+import { NUMBERED_COPIES } from "../../lib/game/rules";
 import styles from "./CharacterCard.module.css";
 
 type Props = {
@@ -27,7 +28,11 @@ export function CharacterCard({ card, size = 16 }: Props) {
   ];
 
   return (
-    <article className={styles.card} data-faction={card.faction} data-ghost={card.ghost ? "" : undefined} style={{ fontSize: size }} aria-label={`${fullName}${card.ghost ? " (ghost)" : ""} card`}>
+    <article className={styles.card} data-faction={card.faction} data-ghost={card.ghost ? "" : undefined}
+      data-foil={card.serial ? "" : undefined}
+      style={{ fontSize: size }}
+      aria-label={`${fullName}${card.ghost ? " (ghost)" : ""}${card.serial ? ` #${card.serial} of ${NUMBERED_COPIES}` : ""} card`}
+    >
       <div className={styles.frame}>
       <div className={styles.inner}>
         <div className={styles.art}>
@@ -55,6 +60,11 @@ export function CharacterCard({ card, size = 16 }: Props) {
           </div>
           <img className={styles.cornerEmblem} src={FACTION_EMBLEM[card.faction]} alt={FACTION_LABEL[card.faction]} />
           <div className={styles.tags}>
+            {card.serial && (
+              <span className={`${styles.tag} ${styles.foilTag}`} title={`Numbered copy ${card.serial} of ${NUMBERED_COPIES}`}>
+                #{card.serial}/{NUMBERED_COPIES}
+              </span>
+            )}
             {card.ghost && <span className={`${styles.tag} ${styles.ghostTag}`}>Ghost</span>}
             <span className={styles.tag}>{card.region.toUpperCase()}</span>
             <span className={styles.tag}>{RULESET_LABEL[card.ruleset]}</span>

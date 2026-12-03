@@ -59,11 +59,16 @@ export function PriceForm({
   characterId,
   suggested,
   disabled = false,
+  plain = 1,
+  serials = [],
 }: {
   mode: "sell" | "offer";
   characterId: number;
   suggested: number | null;
   disabled?: boolean;
+  // When selling: how many plain copies you have, and the numbers of your numbered copies.
+  plain?: number;
+  serials?: number[];
 }) {
   const router = useRouter();
   const start = suggested ?? 50;
@@ -71,6 +76,8 @@ export function PriceForm({
   const [silver, setSilver] = useState(String(start % SILVER_PER_GOLD));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // "" sells a plain copy; a number sells that numbered copy.
+  const [copy, setCopy] = useState(plain > 0 || !serials.length ? "" : String(serials[0]));
   const price = (Number(gold) || 0) * SILVER_PER_GOLD + (Number(silver) || 0);
   const valid = Number.isInteger(price) && price >= 1;
 
@@ -81,12 +88,30 @@ export function PriceForm({
         e.preventDefault();
         if (!valid) return;
         setBusy(true);
-        const error = await post({ action: mode === "sell" ? "list" : "offer", characterId, price });
+        const error = await post({
+          action: mode === "sell" ? "list" : "offer",
+          characterId,
+          price,
+          ...(mode === "sell" && copy && { serial: Number(copy) }),
+        });
         setMessage(error ?? (mode === "sell" ? `Listed for ${formatCoins(price)}.` : `Offer of ${formatCoins(price)} placed.`));
         setBusy(false);
         router.refresh();
       }}
     >
+      {mode === "sell" && serials.length > 0 && (
+        <label className={styles.field}>
+          Copy
+          <select className={styles.input} value={copy} onChange={(e) => setCopy(e.target.value)}>
+            {plain > 0 && <option value="">Plain copy</option>}
+            {serials.map((n) => (
+              <option key={n} value={n}>
+                Foil #{n}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className={styles.field}>
         Gold
         <input className={styles.input} type="number" min={0} step={1} value={gold} onChange={(e) => setGold(e.target.value)} />
@@ -96,7 +121,7 @@ export function PriceForm({
         <input className={styles.input} type="number" min={0} max={99} step={1} value={silver} onChange={(e) => setSilver(e.target.value)} />
       </label>
       <button className={`${styles.button} ${mode === "offer" ? styles.secondary : ""}`} type="submit" disabled={!valid || busy || disabled}>
-        {busy ? "…" : mode === "sell" ? "List one copy" : "Make offer"}
+        {busy ? "…" : mode === "sell" ? (copy ? `List foil #${copy}` : "List one copy") : "Make offer"}
       </button>
       <p className={styles.muted} style={{ flexBasis: "100%" }}>
         {!valid
