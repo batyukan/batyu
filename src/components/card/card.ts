@@ -18,6 +18,8 @@ export type CardData = {
   region: string;
   // The small avatar URL stored by the data pipeline (Blizzard's render server).
   portraitUrl: string | null;
+  // Gone from the armory (deleted, renamed or transferred): the card becomes a grey ghost.
+  ghost?: boolean;
 };
 
 export const RULESET_LABEL: Record<Ruleset, string> = {
@@ -76,6 +78,7 @@ export function toCardData(c: {
   ruleset: Ruleset;
   region: string;
   portraitUrl: string | null;
+  missingSince?: Date | null;
 }): CardData {
   return {
     name: c.name,
@@ -90,5 +93,6 @@ export function toCardData(c: {
     ruleset: c.ruleset,
     region: c.region,
     portraitUrl: c.portraitUrl,
+    ghost: !!c.missingSince,
   };
 }

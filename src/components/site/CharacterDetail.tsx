@@ -71,6 +71,13 @@ export async function CharacterDetail({ id }: { id: number }) {
             {character.owner ? `Played by ${character.owner.battletag.split("#")[0]}, who has joined the site.` : ""}
           </p>
 
+          {character.missingSince && (
+            <div className={`${styles.notice} ${styles.ghostNotice}`} style={{ margin: 0 }}>
+              Ghost since <LocalTime iso={character.missingSince.toISOString()} />: this character is gone from the armory
+              (deleted, renamed or transferred). Its stats are frozen and it no longer drops from packs. Ghosts count a
+              bit less in PvE, but a team of 5 ghosts gets a set bonus.
+            </div>
+          )}
           <p className={styles.muted} style={{ marginTop: -8 }}>
             Stats from the armory, updated <LocalTime iso={character.updatedAt.toISOString()} withTime />.
           </p>

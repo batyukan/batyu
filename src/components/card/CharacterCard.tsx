@@ -27,7 +27,7 @@ export function CharacterCard({ card, size = 16 }: Props) {
   ];
 
   return (
-    <article className={styles.card} data-faction={card.faction} style={{ fontSize: size }} aria-label={`${fullName} card`}>
+    <article className={styles.card} data-faction={card.faction} data-ghost={card.ghost ? "" : undefined} style={{ fontSize: size }} aria-label={`${fullName}${card.ghost ? " (ghost)" : ""} card`}>
       <div className={styles.frame}>
       <div className={styles.inner}>
         <div className={styles.art}>
@@ -55,6 +55,7 @@ export function CharacterCard({ card, size = 16 }: Props) {
           </div>
           <img className={styles.cornerEmblem} src={FACTION_EMBLEM[card.faction]} alt={FACTION_LABEL[card.faction]} />
           <div className={styles.tags}>
+            {card.ghost && <span className={`${styles.tag} ${styles.ghostTag}`}>Ghost</span>}
             <span className={styles.tag}>{card.region.toUpperCase()}</span>
             <span className={styles.tag}>{RULESET_LABEL[card.ruleset]}</span>
           </div>

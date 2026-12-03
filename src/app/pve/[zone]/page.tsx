@@ -43,6 +43,7 @@ export default async function ZonePage({ params }: { params: Promise<{ zone: str
       <p className={styles.lead}>
         Level {zone.min}-{zone.max}. Only characters in this range can fight here. Each win pays{" "}
         {formatCoins(fightReward(zone))}, and the last fight adds {formatCoins(ZONE_CLEAR_BONUS)}.
+        {zone.haunted && " This zone is haunted: a team of 5 ghost cards scores double."}
       </p>
 
       <ol className={styles.fightList}>

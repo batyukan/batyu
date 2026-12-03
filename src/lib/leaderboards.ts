@@ -97,6 +97,8 @@ export type CharacterFilters = {
   className?: string;
   // Part of a name ("tommy", "diamond").
   q?: string;
+  // "1": only ghosts (characters gone from the armory). Otherwise ghosts are left out.
+  ghost?: string;
 };
 
 export const CLASS_NAMES = ["Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior"];
@@ -129,6 +131,7 @@ export function cleanFilters(f: CharacterFilters): CharacterFilters {
     faction: f.faction && FACTIONS.includes(f.faction) ? f.faction : undefined,
     className: f.className && CLASS_NAMES.includes(f.className) ? f.className : undefined,
     q: typeof f.q === "string" && f.q.trim() ? f.q.trim().slice(0, 40) : undefined,
+    ghost: f.ghost === "1" ? "1" : undefined,
   };
 }
 
@@ -140,7 +143,7 @@ export async function characterBoard(
   { page = 0, perPage = TOP, now = new Date() }: { page?: number; perPage?: number; now?: Date } = {},
 ): Promise<CharacterRow[]> {
   const f = cleanFilters(filters);
-  const where = [Prisma.sql`c."missingSince" IS NULL`];
+  const where = [f.ghost ? Prisma.sql`c."missingSince" IS NOT NULL` : Prisma.sql`c."missingSince" IS NULL`];
   if (f.region) where.push(Prisma.sql`c.region = ${f.region}::"Region"`);
   if (f.ruleset) where.push(Prisma.sql`c.ruleset = ${f.ruleset}::"Ruleset"`);
   if (f.faction) where.push(Prisma.sql`c.faction = ${f.faction}::"Faction"`);

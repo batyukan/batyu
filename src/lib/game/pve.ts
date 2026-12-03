@@ -8,19 +8,20 @@ import { cardScore, type CardStats, type ScaleTops, type Weights } from "../scor
 export const TEAM_SIZE = 5;
 export const FIGHTS_PER_ZONE = 10;
 
-export type Zone = { id: string; name: string; min: number; max: number };
+// Haunted zones give an all-ghost team a bigger set bonus.
+export type Zone = { id: string; name: string; min: number; max: number; haunted?: boolean };
 
 // Classic zones from level 10 up (packs only hold characters at level 10 or above).
 export const ZONES: Zone[] = [
   { id: "westfall", name: "Westfall", min: 10, max: 20 },
   { id: "the-barrens", name: "The Barrens", min: 10, max: 25 },
   { id: "loch-modan", name: "Loch Modan", min: 10, max: 20 },
-  { id: "silverpine-forest", name: "Silverpine Forest", min: 10, max: 20 },
+  { id: "silverpine-forest", name: "Silverpine Forest", min: 10, max: 20, haunted: true },
   { id: "darkshore", name: "Darkshore", min: 10, max: 20 },
   { id: "redridge-mountains", name: "Redridge Mountains", min: 15, max: 25 },
   { id: "stonetalon-mountains", name: "Stonetalon Mountains", min: 15, max: 27 },
   { id: "ashenvale", name: "Ashenvale", min: 18, max: 30 },
-  { id: "duskwood", name: "Duskwood", min: 18, max: 30 },
+  { id: "duskwood", name: "Duskwood", min: 18, max: 30, haunted: true },
   { id: "wetlands", name: "Wetlands", min: 20, max: 30 },
   { id: "hillsbrad-foothills", name: "Hillsbrad Foothills", min: 20, max: 30 },
   { id: "thousand-needles", name: "Thousand Needles", min: 25, max: 35 },
@@ -36,12 +37,12 @@ export const ZONES: Zone[] = [
   { id: "the-hinterlands", name: "The Hinterlands", min: 40, max: 50 },
   { id: "searing-gorge", name: "Searing Gorge", min: 43, max: 50 },
   { id: "azshara", name: "Azshara", min: 45, max: 55 },
-  { id: "felwood", name: "Felwood", min: 48, max: 55 },
+  { id: "felwood", name: "Felwood", min: 48, max: 55, haunted: true },
   { id: "ungoro-crater", name: "Un'Goro Crater", min: 48, max: 55 },
   { id: "blasted-lands", name: "Blasted Lands", min: 45, max: 55 },
   { id: "burning-steppes", name: "Burning Steppes", min: 50, max: 58 },
-  { id: "western-plaguelands", name: "Western Plaguelands", min: 51, max: 58 },
-  { id: "eastern-plaguelands", name: "Eastern Plaguelands", min: 53, max: 60 },
+  { id: "western-plaguelands", name: "Western Plaguelands", min: 51, max: 58, haunted: true },
+  { id: "eastern-plaguelands", name: "Eastern Plaguelands", min: 53, max: 60, haunted: true },
   { id: "winterspring", name: "Winterspring", min: 55, max: 60 },
   { id: "silithus", name: "Silithus", min: 55, max: 60 },
 ];
@@ -64,6 +65,11 @@ export const SYNERGY = {
   allDifferentClasses: 1.25,
   // A team mixing Alliance and Horde.
   mixedFaction: 0.5,
+  // Ghosts (characters gone from the armory) each count a bit less...
+  ghostCard: 0.85,
+  // ...but a team of 5 ghosts gets a set bonus, bigger in haunted zones.
+  ghostSet: 1.5,
+  ghostSetHaunted: 2,
 };
 
 // ---- Fight rules ----
@@ -147,6 +153,7 @@ export type TeamCard = CardStats & {
   faction: "ALLIANCE" | "HORDE";
   ruleset: string;
   region: string;
+  ghost?: boolean;
 };
 
 export const eligible = (zone: Zone, card: Pick<TeamCard, "level">) => card.level >= zone.min && card.level <= zone.max;
@@ -155,7 +162,7 @@ export function cardPoints(card: TeamCard, rule: Rule, tops: ScaleTops) {
   const weights: Weights = { level: 1, gear: 1, hk: 1 };
   if (rule.kind === "weight") weights[rule.stat] = rule.times;
   const classTimes = rule.kind === "class" && rule.className === card.className ? rule.times : 1;
-  return cardScore(card, tops, weights) * classTimes;
+  return cardScore(card, tops, weights) * classTimes * (card.ghost ? SYNERGY.ghostCard : 1);
 }
 
 export type TeamResult = {
@@ -180,6 +187,12 @@ export function teamScore(cards: TeamCard[], fight: Fight, tops: ScaleTops): Tea
     if (new Set(cards.map((c) => c.region)).size === 1) synergies.push({ label: "Same region", times: SYNERGY.sameRegion });
     if (new Set(cards.map((c) => c.className)).size === TEAM_SIZE)
       synergies.push({ label: "5 different classes", times: SYNERGY.allDifferentClasses });
+    if (cards.every((c) => c.ghost))
+      synergies.push(
+        fight.zone.haunted
+          ? { label: "Ghost party (haunted zone)", times: SYNERGY.ghostSetHaunted }
+          : { label: "Ghost party", times: SYNERGY.ghostSet },
+      );
   }
   if (new Set(cards.map((c) => c.faction)).size > 1) synergies.push({ label: "Mixed factions", times: SYNERGY.mixedFaction });
 

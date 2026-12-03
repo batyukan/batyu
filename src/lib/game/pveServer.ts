@@ -42,6 +42,7 @@ export const toTeamCard = (c: {
   faction: "ALLIANCE" | "HORDE";
   ruleset: string;
   region: string;
+  missingSince?: Date | null;
 }): TeamCard => ({
   id: c.id,
   level: c.level,
@@ -53,6 +54,7 @@ export const toTeamCard = (c: {
   faction: c.faction,
   ruleset: c.ruleset,
   region: c.region,
+  ghost: !!c.missingSince,
 });
 
 export async function fightZone(db: PrismaClient, userId: number, zoneId: string, characterIds: number[]) {

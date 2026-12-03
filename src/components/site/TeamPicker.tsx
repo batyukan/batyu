@@ -41,11 +41,16 @@ export function TeamPicker({ zone, fight, tops, cards }: { zone: string; fight: 
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < TEAM_SIZE ? [...p, id] : p));
   }
 
-  // A quick suggestion: the highest-scoring cards, tried with all cards and with each faction alone,
+  // A quick suggestion: the highest-scoring cards, tried with all cards, each faction alone and ghosts alone,
   // making room for a tank and healer when the fight needs them. Keeps whichever scores best.
   function suggest() {
     setOutcome(null);
-    const candidates = [sorted, ...(["ALLIANCE", "HORDE"] as const).map((f) => sorted.filter((e) => e.team.faction === f))];
+    const candidates = [
+      sorted,
+      ...(["ALLIANCE", "HORDE"] as const).map((f) => sorted.filter((e) => e.team.faction === f)),
+      sorted.filter((e) => e.team.ghost),
+      ...(["ALLIANCE", "HORDE"] as const).map((f) => sorted.filter((e) => e.team.ghost && e.team.faction === f)),
+    ];
     let best: { ids: number[]; total: number } | null = null;
     for (const pool of candidates) {
       if (pool.length < TEAM_SIZE) continue;

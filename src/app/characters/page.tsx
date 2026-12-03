@@ -102,12 +102,26 @@ export default async function Characters({ searchParams }: { searchParams: Promi
         <Chips path={path} params={base} name="ruleset" value={filters.ruleset ?? ""} options={RULESET_OPTIONS} />
         <Chips path={path} params={base} name="faction" value={filters.faction ?? ""} options={FACTION_OPTIONS} />
         <Chips path={path} params={base} name="className" value={filters.className ?? ""} options={CLASS_OPTIONS} />
+        <Chips
+          path={path}
+          params={base}
+          name="ghost"
+          value={filters.ghost ?? ""}
+          options={[
+            ["", "Active characters"],
+            ["1", "Ghosts"],
+          ]}
+        />
       </div>
 
       <ol className={styles.board} start={page * PER_PAGE + 1}>
         {shown.length === 0 && (
           <li className={styles.boardEmpty}>
-            {gain ? "No gains recorded for this view yet. Gains show up after a few daily refreshes." : "No characters match."}
+            {filters.ghost
+              ? "No ghosts yet. A character becomes a ghost when it disappears from the armory."
+              : gain
+                ? "No gains recorded for this view yet. Gains show up after a few daily refreshes."
+                : "No characters match."}
           </li>
         )}
         {shown.map((r, i) => (

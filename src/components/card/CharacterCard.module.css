@@ -297,3 +297,28 @@
     transform: none;
   }
 }
+
+/* Ghosts: characters gone from the armory. Grey and a little see-through, whatever the faction. */
+.card[data-ghost] {
+  --deep: #23262b;
+  --mid: #5d636c;
+  --glow: #c9d6e3;
+  --trim: #b9c0c9;
+  --trim-dark: #4e545c;
+  --plate: #1b1d21;
+}
+
+.card[data-ghost] .art img:not(.cornerEmblem) {
+  filter: grayscale(1) brightness(1.15) contrast(0.9);
+  opacity: 0.75;
+}
+
+.card[data-ghost] .cornerEmblem {
+  filter: grayscale(1);
+}
+
+.ghostTag {
+  background: #c9d6e3 !important;
+  color: #1b1d21 !important;
+}
+
