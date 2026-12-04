@@ -1707,3 +1707,16 @@ a.cardSlot {
 .safety strong {
   color: #f3e6cf;
 }
+
+.tagGain {
+  color: #0f2a17;
+  background: #6fd08c;
+  border-color: #6fd08c;
+}
+
+/* Log in button in the header for visitors. */
+.headerLogin {
+  padding: 8px 16px;
+  font-size: 14px;
+  margin-left: 8px;
+}

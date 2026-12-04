@@ -24,6 +24,22 @@ export async function SiteHeader() {
       <Link href="/" className={styles.logo}>
         WoW Forever Cards
       </Link>
+      {!user && (
+        <nav className={styles.nav}>
+          <Link href="/characters" className={styles.navLink}>
+            Browse cards
+          </Link>
+          <Link href="/market" className={styles.navLink}>
+            Market
+          </Link>
+          <Link href="/leaderboards" className={styles.navLink}>
+            Leaderboards
+          </Link>
+          <Link href="/#login" className={`${styles.button} ${styles.headerLogin}`}>
+            Log in
+          </Link>
+        </nav>
+      )}
       {user && (
         <>
           <nav className={styles.nav}>

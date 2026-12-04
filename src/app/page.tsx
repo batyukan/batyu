@@ -1,5 +1,6 @@
 // Home: the login page for visitors, and the pack table for players.
 
+import Link from "next/link";
 import { CharacterCard } from "../components/card/CharacterCard";
 import { SAMPLE_CARDS } from "../components/card/sampleCards";
 import { PackOpener } from "../components/site/PackOpener";
@@ -78,7 +79,7 @@ function Landing({ referral, error }: { referral: string | null; error?: string 
             Log in with Battle.net to get cards of your own characters, claim gold every day and open packs.
           </p>
           {referral && <div className={styles.notice}>A friend invited you. Log in to join them.</div>}
-          <form className={styles.loginForm} action="/api/auth/login" method="get">
+          <form id="login" className={styles.loginForm} action="/api/auth/login" method="get">
             <label style={{ position: "absolute", left: -9999 }} htmlFor="region">
               Region
             </label>
@@ -93,6 +94,9 @@ function Landing({ referral, error }: { referral: string | null; error?: string 
             <button className={styles.button} type="submit">
               Log in with Battle.net
             </button>
+            <Link className={`${styles.button} ${styles.secondary}`} href="/characters">
+              Browse cards first
+            </Link>
           </form>
           <details className={styles.safety}>
             <summary>Is this safe?</summary>

@@ -60,8 +60,9 @@ export default async function Characters({ searchParams }: { searchParams: Promi
     <main className={styles.main}>
       <h1 className={styles.title}>Characters</h1>
       <p className={styles.lead}>
-        Every character in the packs, with their stats. Rank them by what they have now, or by what they gained this week,
-        this month or all time.
+        Every character in the packs, with their stats. Search by name or guild, and rank them by what they have now, or by
+        what they gained this week, this month or all time. Click a character to see its card.
+        {!user && " No login needed to look around."}
       </p>
 
       <form action={path} method="get" className={styles.searchRow}>
@@ -75,8 +76,8 @@ export default async function Characters({ searchParams }: { searchParams: Promi
           type="search"
           name="q"
           defaultValue={filters.q ?? ""}
-          placeholder="Search by name"
-          aria-label="Search by name"
+          placeholder="Search by name or guild"
+          aria-label="Search by name or guild"
         />
         <button className={`${styles.button} ${styles.secondary}`} type="submit">
           Search
@@ -138,6 +139,11 @@ export default async function Characters({ searchParams }: { searchParams: Promi
                   {r.name} {r.surname ?? ""}
                   {r.ownerId && <span className={styles.tagPill}>Player</span>}
                   {mine.get(r.id) && <span className={`${styles.tagPill} ${styles.tagMine}`}>You have ×{mine.get(r.id)}</span>}
+                  {r.levelWeek > 0 && (
+                    <span className={`${styles.tagPill} ${styles.tagGain}`} title="Levels gained in the last 7 days">
+                      +{r.levelWeek} lvl this week
+                    </span>
+                  )}
                   {prices.has(r.id) && <span className={styles.tagPill}>For sale from {formatCoins(prices.get(r.id)!)}</span>}
                 </span>
                 <small>
