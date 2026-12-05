@@ -95,7 +95,7 @@ export type CharacterFilters = {
   ruleset?: string;
   faction?: string;
   className?: string;
-  // Part of a name ("tommy", "diamond").
+  // Part of a name or guild ("tommy", "diamond", "veil of ruin").
   q?: string;
   // "1": only ghosts (characters gone from the armory). Otherwise ghosts are left out.
   ghost?: string;
@@ -117,6 +117,8 @@ export type CharacterRow = {
   portraitUrl: string | null;
   ownerId: number | null;
   value: number;
+  // Levels gained over the last 7 days (0 until a week of daily snapshots exists).
+  levelWeek: number;
 };
 
 const REGIONS = ["us", "eu", "kr", "tw"];
@@ -148,15 +150,23 @@ export async function characterBoard(
   if (f.ruleset) where.push(Prisma.sql`c.ruleset = ${f.ruleset}::"Ruleset"`);
   if (f.faction) where.push(Prisma.sql`c.faction = ${f.faction}::"Faction"`);
   if (f.className) where.push(Prisma.sql`c."className" = ${f.className}`);
-  if (f.q) where.push(Prisma.sql`(c.name || ' ' || COALESCE(c.surname, '')) ILIKE ${`%${f.q.replace(/[\\%_]/g, "\\$&")}%`}`);
+  if (f.q) {
+    const like = `%${f.q.replace(/[\\%_]/g, "\\$&")}%`;
+    where.push(Prisma.sql`((c.name || ' ' || COALESCE(c.surname, '')) ILIKE ${like} OR COALESCE(c.guild, '') ILIKE ${like})`);
+  }
   const limit = Prisma.sql`LIMIT ${perPage} OFFSET ${Math.max(0, page) * perPage}`;
   const col = Prisma.raw(`"${STATS[stat].column}"`);
   const fields = Prisma.sql`c.id, c.name, c.surname, c.guild, c.race, c."className", c.faction, c.region, c.ruleset, c.level, c."portraitUrl", c."ownerId"`;
+  // Level a week ago: the first snapshot from the last 7 days.
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const levelWeek = Prisma.sql`COALESCE(c.level - (
+    SELECT level FROM "CharacterSnapshot" WHERE "characterId" = c.id AND day >= ${weekAgo}::date ORDER BY day ASC LIMIT 1
+  ), 0) AS "levelWeek"`;
 
   let rows: CharacterRow[];
   if (period === "now") {
     rows = await db.$queryRaw<CharacterRow[]>`
-      SELECT ${fields}, c.${col} AS value FROM "Character" c
+      SELECT ${fields}, ${levelWeek}, c.${col} AS value FROM "Character" c
       WHERE ${Prisma.join(where, " AND ")}
       ORDER BY value DESC, c.id ${limit}`;
   } else {
@@ -164,7 +174,7 @@ export async function characterBoard(
     const days = PERIODS[period].days;
     const since = days === null ? new Date(0) : new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
     rows = await db.$queryRaw<CharacterRow[]>`
-      SELECT ${fields}, c.${col} - s.${col} AS value FROM "Character" c
+      SELECT ${fields}, ${levelWeek}, c.${col} - s.${col} AS value FROM "Character" c
       JOIN LATERAL (
         SELECT ${col} FROM "CharacterSnapshot"
         WHERE "characterId" = c.id AND day >= ${since}::date
@@ -173,5 +183,5 @@ export async function characterBoard(
       WHERE ${Prisma.join(where, " AND ")} AND c.${col} - s.${col} > 0
       ORDER BY value DESC, c.id ${limit}`;
   }
-  return rows.map((r) => ({ ...r, value: Number(r.value) }));
+  return rows.map((r) => ({ ...r, value: Number(r.value), levelWeek: Number(r.levelWeek) }));
 }

@@ -2,7 +2,8 @@
 // This is where the market will hook in: each row opens the character's own page.
 
 import Link from "next/link";
-import { CLASS_COLOR, FACTION_EMBLEM, RULESET_LABEL } from "../../components/card/card";
+import { CharacterCard } from "../../components/card/CharacterCard";
+import { CLASS_COLOR, FACTION_EMBLEM, RULESET_LABEL, toCardData } from "../../components/card/card";
 import { Chips, pageHref, type Params } from "../../components/site/Chips";
 import styles from "../../components/site/site.module.css";
 import { currentUser } from "../../lib/auth/currentUser";
@@ -53,15 +54,20 @@ export default async function Characters({ searchParams }: { searchParams: Promi
     ).map((g) => [g.characterId, g._min.price!]),
   );
 
-  const base: Params = { stat: params.stat, period: params.period, ...filters };
+  // Cards (the default) or a ranked list.
+  const listView = params.view === "list";
+  const full = listView ? new Map() : new Map((await prisma.character.findMany({ where: { id: { in: shown.map((r) => r.id) } } })).map((c) => [c.id, c]));
+
+  const base: Params = { stat: params.stat, period: params.period, view: params.view, ...filters };
   const path = "/characters";
 
   return (
     <main className={styles.main}>
       <h1 className={styles.title}>Characters</h1>
       <p className={styles.lead}>
-        Every character in the packs, with their stats. Rank them by what they have now, or by what they gained this week,
-        this month or all time.
+        Every character in the packs, with their stats. Search by name or guild, and rank them by what they have now, or by
+        what they gained this week, this month or all time. Click a character to see its card.
+        {!user && " No login needed to look around."}
       </p>
 
       <form action={path} method="get" className={styles.searchRow}>
@@ -75,14 +81,24 @@ export default async function Characters({ searchParams }: { searchParams: Promi
           type="search"
           name="q"
           defaultValue={filters.q ?? ""}
-          placeholder="Search by name"
-          aria-label="Search by name"
+          placeholder="Search by name or guild"
+          aria-label="Search by name or guild"
         />
         <button className={`${styles.button} ${styles.secondary}`} type="submit">
           Search
         </button>
       </form>
 
+      <Chips
+        path={path}
+        params={base}
+        name="view"
+        value={listView ? "list" : ""}
+        options={[
+          ["", "Cards"],
+          ["list", "List"],
+        ]}
+      />
       <Chips
         path={path}
         params={base}
@@ -114,6 +130,34 @@ export default async function Characters({ searchParams }: { searchParams: Promi
         />
       </div>
 
+      {!listView && (
+        <div className={styles.collectionBox}>
+          {shown.length === 0 && <p className={styles.muted}>{gain ? "No gains recorded for this view yet." : "No characters match."}</p>}
+          <div className={styles.cards}>
+            {shown.map((r) => {
+              const c = full.get(r.id);
+              if (!c) return null;
+              return (
+                <Link key={r.id} href={`/characters/${r.id}`} scroll={false} className={`${styles.cardSlot} ${styles.fluidSlot}`}>
+                  {mine.get(r.id) && (
+                    <span className={styles.count} title={`You have ${mine.get(r.id)}`}>
+                      ×{mine.get(r.id)}
+                    </span>
+                  )}
+                  <CharacterCard card={toCardData(c)} />
+                  <span className={styles.obtained}>
+                    {r.levelWeek > 0 ? <span className={styles.gainText}>+{r.levelWeek} lvl this week</span> : "No levels this week"}
+                    {(stat !== "level" || gain) && ` · ${gain ? "+" : ""}${r.value.toLocaleString("en-US")} ${STATS[stat].label.toLowerCase()}`}
+                    {prices.has(r.id) && ` · from ${formatCoins(prices.get(r.id)!)}`}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {listView && (
       <ol className={styles.board} start={page * PER_PAGE + 1}>
         {shown.length === 0 && (
           <li className={styles.boardEmpty}>
@@ -138,6 +182,11 @@ export default async function Characters({ searchParams }: { searchParams: Promi
                   {r.name} {r.surname ?? ""}
                   {r.ownerId && <span className={styles.tagPill}>Player</span>}
                   {mine.get(r.id) && <span className={`${styles.tagPill} ${styles.tagMine}`}>You have ×{mine.get(r.id)}</span>}
+                  {r.levelWeek > 0 && (
+                    <span className={`${styles.tagPill} ${styles.tagGain}`} title="Levels gained in the last 7 days">
+                      +{r.levelWeek} lvl this week
+                    </span>
+                  )}
                   {prices.has(r.id) && <span className={styles.tagPill}>For sale from {formatCoins(prices.get(r.id)!)}</span>}
                 </span>
                 <small>
@@ -156,6 +205,7 @@ export default async function Characters({ searchParams }: { searchParams: Promi
           </li>
         ))}
       </ol>
+      )}
 
       {(page > 0 || hasNext) && (
         <nav className={styles.packActions} style={{ marginTop: 16 }}>
