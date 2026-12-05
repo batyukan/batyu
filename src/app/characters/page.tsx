@@ -9,7 +9,7 @@ import styles from "../../components/site/site.module.css";
 import { currentUser } from "../../lib/auth/currentUser";
 import { prisma } from "../../lib/db";
 import { formatCoins } from "../../lib/game/rules";
-import { characterBoard, CLASS_NAMES, cleanFilters, PERIODS, type Period, type Stat, STATS } from "../../lib/leaderboards";
+import { characterBoard, CLASS_NAMES, cleanFilters, matchingGuilds, PERIODS, type Period, type Stat, STATS } from "../../lib/leaderboards";
 
 export const metadata = { title: "Characters · WoW Forever Cards" };
 export const dynamic = "force-dynamic";
@@ -54,6 +54,11 @@ export default async function Characters({ searchParams }: { searchParams: Promi
     ).map((g) => [g.characterId, g._min.price!]),
   );
 
+  const guilds = filters.q && !filters.guild ? await matchingGuilds(prisma, filters.q) : [];
+  const guildCount = filters.guild
+    ? await prisma.character.count({ where: { guild: { equals: filters.guild, mode: "insensitive" }, missingSince: null } })
+    : 0;
+
   // Cards (the default) or a ranked list.
   const listView = params.view === "list";
   const full = listView ? new Map() : new Map((await prisma.character.findMany({ where: { id: { in: shown.map((r) => r.id) } } })).map((c) => [c.id, c]));
@@ -89,6 +94,27 @@ export default async function Characters({ searchParams }: { searchParams: Promi
         </button>
       </form>
 
+      {guilds.length > 0 && (
+        <nav className={styles.toolbar} aria-label="Guilds">
+          <span className={styles.muted}>Show a whole guild:</span>
+          {guilds.map((g) => (
+            <Link key={g.guild} className={styles.chip} href={pageHref(path, base, { guild: g.guild, q: undefined, page: undefined })}>
+              &lt;{g.guild}&gt; · {g.members}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {filters.guild && (
+        <div className={styles.guildBanner}>
+          <h2 className={styles.panelTitle} style={{ margin: 0 }}>
+            &lt;{filters.guild}&gt;
+          </h2>
+          <span className={styles.muted}>{guildCount} cards</span>
+          <Link className={`${styles.chip} ${styles.chipActive}`} href={pageHref(path, base, { guild: undefined, page: undefined })}>
+            Clear guild ×
+          </Link>
+        </div>
+      )}
       <Chips
         path={path}
         params={base}

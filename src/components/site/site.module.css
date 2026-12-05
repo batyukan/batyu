@@ -1725,3 +1725,16 @@ a.cardSlot {
   color: #6fd08c;
   font-weight: 700;
 }
+
+/* Banner above the cards when one guild is shown. */
+.guildBanner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 4px 0 14px;
+  padding: 12px 16px;
+  border: 1px solid #4a3520;
+  border-radius: 12px;
+  background: #1e140d;
+}
