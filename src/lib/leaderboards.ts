@@ -97,6 +97,8 @@ export type CharacterFilters = {
   className?: string;
   // Part of a name or guild ("tommy", "diamond", "veil of ruin").
   q?: string;
+  // Exact guild name (case-insensitive), from a guild link or chip.
+  guild?: string;
   // "1": only ghosts (characters gone from the armory). Otherwise ghosts are left out.
   ghost?: string;
 };
@@ -132,6 +134,7 @@ export function cleanFilters(f: CharacterFilters): CharacterFilters {
     ruleset: f.ruleset && RULESETS.includes(f.ruleset) ? f.ruleset : undefined,
     faction: f.faction && FACTIONS.includes(f.faction) ? f.faction : undefined,
     className: f.className && CLASS_NAMES.includes(f.className) ? f.className : undefined,
+    guild: typeof f.guild === "string" && f.guild.trim() ? f.guild.trim().slice(0, 60) : undefined,
     q: typeof f.q === "string" && f.q.trim() ? f.q.trim().slice(0, 40) : undefined,
     ghost: f.ghost === "1" ? "1" : undefined,
   };
@@ -150,6 +153,7 @@ export async function characterBoard(
   if (f.ruleset) where.push(Prisma.sql`c.ruleset = ${f.ruleset}::"Ruleset"`);
   if (f.faction) where.push(Prisma.sql`c.faction = ${f.faction}::"Faction"`);
   if (f.className) where.push(Prisma.sql`c."className" = ${f.className}`);
+  if (f.guild) where.push(Prisma.sql`LOWER(c.guild) = LOWER(${f.guild})`);
   if (f.q) {
     const like = `%${f.q.replace(/[\\%_]/g, "\\$&")}%`;
     where.push(Prisma.sql`((c.name || ' ' || COALESCE(c.surname, '')) ILIKE ${like} OR COALESCE(c.guild, '') ILIKE ${like})`);
@@ -184,4 +188,14 @@ export async function characterBoard(
       ORDER BY value DESC, c.id ${limit}`;
   }
   return rows.map((r) => ({ ...r, value: Number(r.value), levelWeek: Number(r.levelWeek) }));
+}
+
+// Guild names matching a search, with member counts, for the "show this guild" chips.
+export async function matchingGuilds(db: PrismaClient, q: string, limit = 6) {
+  const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  const rows = await db.$queryRaw<{ guild: string; members: bigint }[]>`
+    SELECT guild, COUNT(*) AS members FROM "Character"
+    WHERE guild ILIKE ${like} AND "missingSince" IS NULL
+    GROUP BY guild ORDER BY members DESC LIMIT ${limit}`;
+  return rows.map((r) => ({ guild: r.guild, members: Number(r.members) }));
 }

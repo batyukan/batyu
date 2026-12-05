@@ -125,7 +125,15 @@ export async function CharacterDetail({ id }: { id: number }) {
           <p className={styles.lead} style={{ marginBottom: 0 }}>
             Level {character.level} {character.race} {character.className}
             {character.spec ? ` (${character.spec})` : ""}
-            {character.guild ? ` of <${character.guild}>` : ""}.{" "}
+            {character.guild && (
+              <>
+                {" "}of{" "}
+                <a href={`/characters?guild=${encodeURIComponent(character.guild)}`} style={{ color: "#e8c37a" }} title="See every card from this guild">
+                  &lt;{character.guild}&gt;
+                </a>
+              </>
+            )}
+            .{" "}
             {character.owner ? `Played by ${character.owner.battletag.split("#")[0]}, who has joined the site.` : ""}
           </p>
 
